@@ -1,0 +1,43 @@
+# Campaign 4 recipe: fine-tune pruned students on ImageNet-1k (EXPERIMENT_PROTOCOL.md §10, a proposal).
+# Width 384 with the DeiT-Small teacher. _recipe_tiny.yaml changes only the teacher and the width.
+# The student copies `depth` teacher blocks plus embeddings, final norm and the 1000-class head (B and D).
+# Run on one GPU with 12 CPU cores: GPUS=device=<i> CPUSET=<12 cores> docker/run.sh python scripts/train.py ...
+# Needs data/imagenet/train and data/imagenet/val (scripts/prepare_imagenet.py --split train / validation).
+_base_:
+  - ../../models/teacher_deit_small.yaml
+  - ../../models/student_deit_small_base.yaml
+  - ../../datasets/imagenet1k.yaml     # 1 % of train held out for model selection; official val = test
+teacher:
+  class_subset: dataset                # identity for ImageNet-1k: all 1000 classes
+student:
+  num_classes: 1000
+  drop_path_rate: 0.1
+training:
+  epochs: 30                           # assumption for a fine-tune from teacher weights, not tuned
+  batch_size: 256
+  eval_batch_size: 256
+  precision: bf16
+  device: auto
+  grad_accum_steps: 1
+  clip_grad_norm: 1.0
+  log_every: 100
+  optimizer:
+    type: adamw
+    learning_rate: 1.0e-4              # replaced by the LR chosen in lr_check/ (same for B and D)
+    weight_decay: 0.05
+  scheduler:
+    type: cosine
+    warmup_epochs: 2
+    warmup_lr_init: 1.0e-6
+    min_lr: 1.0e-6
+evaluation:
+  select_metric: top1
+  evaluate_teacher: true
+  teacher_agreement: true
+  complexity: true
+  benchmark:
+    enabled: true
+    batch_sizes: [1, 64]
+    precision: bf16
+output:
+  root: experiments

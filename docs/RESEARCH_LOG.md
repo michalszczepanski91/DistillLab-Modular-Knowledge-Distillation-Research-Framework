@@ -228,3 +228,6 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   a test) and the unused `RunDir.read_json`, fixed a stale config path in `evaluate.py`'s help, rewrote README.md in
   plain language (what the project does, findings so far, multi-GPU usage), refreshed KNOWN_LIMITATIONS (LR
   confound, CPU data loading, Pillow workaround) and ROADMAP. No change to training behaviour.
+- 2026-12-09: Campaign 4 configs added (`configs/experiments/imagenet1k_finetune/`: recipe at widths 384 and 192,
+  stage-1 LR check d6 B/D × {5e-5, 1e-4, 2.5e-4}, 5 epochs), checked with `--dry-run` on Thor (no train split
+  here, so not trained). Apache-2.0 LICENSE file added. Nothing launched; the A100 runs are started by the maintainer.

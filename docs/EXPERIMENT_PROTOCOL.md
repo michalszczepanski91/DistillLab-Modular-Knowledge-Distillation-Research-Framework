@@ -171,3 +171,16 @@ for data; 12–16 cores (≈ 2,500–3,000 img/s) bring it to ≈ 7–9 min if t
 | 2. main: 2 widths × 3 depths × {B, D} | 12 | 30 | ≈ 55 h |
 Runs are independent: on several GPUs at once (each with its own 12 cores) the wall-clock time shrinks accordingly.
 Stage 2 is the expensive part; it can start with d6 only (4 runs) if budget is short.
+
+**Configs and commands.** `configs/experiments/imagenet1k_finetune/`: `_recipe.yaml` (width 384, DeiT-Small),
+`_recipe_tiny.yaml` (width 192, DeiT-Tiny), `lr_check/d6_{B,D}_lr{5e-05,0.0001,0.00025}.yaml` (stage 1, 5 epochs).
+Stage 2 configs are generated once the LR is chosen (`scripts/generate_sweep.py --conditions B D`).
+```bash
+# stage 0: throughput check, ~200 steps; a separate experiment name so it never mixes with real runs
+GPUS=device=0 CPUSET=0-11 docker/run.sh python scripts/train.py \
+  --config configs/experiments/imagenet1k_finetune/lr_check/d6_D_lr0.0001.yaml \
+  experiment.name=imagenet1k_throughput_check training.epochs=1 training.max_steps_per_epoch=200
+# -> metrics/train_steps.csv, column img_per_s (expect ≈ 2,000–3,000 with 12 cores)
+# stage 1: the six LR-check runs, one after another on one GPU
+GPUS=device=0 CPUSET=0-11 scripts/run_campaign.sh configs/experiments/imagenet1k_finetune/lr_check/d6_*.yaml
+```

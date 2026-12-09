@@ -4,7 +4,8 @@
 #
 #   SEEDS="0 1 2" scripts/run_campaign.sh configs/experiments/imagenette_depth_sweep/d6_{A,B,C,D}.yaml
 #
-# Environment: SEEDS (default "0"), EXTRA (extra key=value overrides), LOG_DIR (default experiments/_campaigns)
+# Environment: SEEDS (default "0"), EXTRA (extra key=value overrides), LOG_DIR (default experiments/_campaigns).
+# GPUS and CPUSET are passed on to docker/run.sh, e.g. GPUS=device=0 CPUSET=0-11 scripts/run_campaign.sh ...
 set -uo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SEEDS="${SEEDS:-0}"

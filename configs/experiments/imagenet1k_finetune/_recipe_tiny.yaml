@@ -1,0 +1,7 @@
+# Campaign 4 recipe at width 192 with the DeiT-Tiny teacher. Everything else as in _recipe.yaml.
+_base_:
+  - _recipe.yaml
+  - ../../models/teacher_deit_tiny.yaml   # contains only the teacher section
+student:
+  embed_dim: 192
+  num_heads: 3
