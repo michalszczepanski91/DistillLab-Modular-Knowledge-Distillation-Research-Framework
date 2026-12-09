@@ -1,0 +1,30 @@
+# ImageNet-1k evaluation (no training): the DeiT-Tiny teacher, and students pruned from it WITHOUT fine-tuning.
+# The student copies `depth` teacher blocks (uniform_teacher_blocks) plus embeddings, final norm and the 1000-class
+# head, so it measures what layer removal alone costs. depth=12 copies everything and must equal the teacher.
+#   docker/run.sh python scripts/evaluate.py --config configs/experiments/imagenet1k_eval/deit_tiny.yaml --model teacher --split test
+#   docker/run.sh python scripts/evaluate.py --config configs/experiments/imagenet1k_eval/deit_tiny.yaml --split test student.depth=6
+# Needs data/imagenet/val (scripts/prepare_imagenet.py --split validation); train is not needed.
+_base_:
+  - ../../models/teacher_deit_tiny.yaml
+  - ../../models/student_deit_small_base.yaml   # geometry below overrides the width
+  - ../../datasets/imagenet1k.yaml
+experiment:
+  name: imagenet1k_eval_deit_tiny
+teacher:
+  class_subset: dataset          # the identity mapping for ImageNet-1k
+student:
+  embed_dim: 192
+  num_heads: 3
+  num_classes: 1000
+  depth: 12
+  initialization:
+    strategy: uniform_teacher_blocks
+distillation:
+  objectives:
+    - type: cross_entropy
+      weight: 1.0
+training:
+  batch_size: 256
+  eval_batch_size: 256
+  precision: bf16
+  device: auto

@@ -1,0 +1,3 @@
+_base_: student_deit_small_base.yaml
+student:
+  depth: 4

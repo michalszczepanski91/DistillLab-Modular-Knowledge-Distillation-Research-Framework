@@ -1,0 +1,42 @@
+# Level A functional smoke test: tiny ViT student + tiny random teacher on synthetic data.
+# Runs on CPU in well under a minute. Not a scientific experiment.
+experiment:
+  name: smoke_synthetic_kd
+  seed: 0
+  description: functional validation of the full pipeline (synthetic data, random tiny teacher)
+teacher:
+  provider: timm
+  architecture: vit_tiny_patch16_224
+  pretrained: false
+  num_classes: 10
+  model_kwargs: {img_size: 32, patch_size: 8, embed_dim: 64, depth: 4, num_heads: 2}
+student:
+  image_size: 32
+  patch_size: 8
+  embed_dim: 64
+  depth: 2
+  num_heads: 2
+  num_classes: 10
+  initialization:
+    strategy: uniform_teacher_blocks
+distillation:
+  objectives:
+    - {type: cross_entropy, weight: 0.5}
+    - {type: logit_kl, weight: 0.5, params: {temperature: 4.0}}
+dataset:
+  name: synthetic
+  num_workers: 0
+  synthetic: {num_classes: 10, train_size: 256, val_size: 64, test_size: 64, mode: class_patterns, noise_std: 1.0}
+training:
+  epochs: 3
+  batch_size: 32
+  device: cpu
+  precision: fp32
+  log_every: 4
+  optimizer: {type: adamw, learning_rate: 1.0e-3, weight_decay: 0.05}
+  scheduler: {type: cosine, warmup_epochs: 1}
+evaluation:
+  evaluate_teacher: true
+output:
+  root: experiments
+  tensorboard: false

@@ -1,0 +1,5 @@
+# Baseline without distillation: L = CE
+distillation:
+  objectives:
+    - type: cross_entropy
+      weight: 1.0

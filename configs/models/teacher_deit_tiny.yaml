@@ -1,0 +1,10 @@
+# Teacher: DeiT-Tiny/16 @224, ImageNet-1k, supervised (timm tag fb_in1k).
+# Source: timm hf_hub_id timm/deit_tiny_patch16_224.fb_in1k (original FB checkpoint
+# https://dl.fbaipublicfiles.com/deit/deit_tiny_patch16_224-a1311bcf.pth), license Apache-2.0.
+# Architecture: depth 12, embed 192, heads 3, mlp_ratio 4, patch 16, 224x224, class token, no distillation token.
+teacher:
+  provider: timm
+  architecture: deit_tiny_patch16_224
+  pretrained_tag: fb_in1k
+  pretrained: true
+  frozen: true

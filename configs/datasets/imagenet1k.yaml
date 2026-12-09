@@ -1,0 +1,15 @@
+# ImageNet-1k (ILSVRC2012). NOT downloaded automatically (license-restricted, ~150 GB).
+# Expected layout: ${DATASET_ROOT}/imagenet/{train,val}/<wnid>/*.JPEG (val sorted into class folders).
+dataset:
+  name: imagenet1k
+  root: ${DATASET_ROOT}/imagenet
+  num_workers: 12
+  holdout_fraction: 0.01  # ~12.8k train images held out for model selection; official val -> test
+  split_seed: 0
+  augmentation:
+    scale: [0.08, 1.0]
+    hflip: 0.5
+    auto_augment: rand-m9-mstd0.5-inc1
+    re_prob: 0.25
+student:
+  num_classes: 1000

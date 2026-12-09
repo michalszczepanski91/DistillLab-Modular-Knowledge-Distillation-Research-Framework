@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "distilllab"
+version = "0.1.0"
+description = "Modular, configuration-driven knowledge distillation research framework (PyTorch + timm)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+dependencies = [
+  "torch>=2.4",
+  "torchvision>=0.19",
+  "timm>=1.0.15",
+  "pyyaml>=6.0",
+  "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+logging = ["tensorboard>=2.15"]
+plots = ["matplotlib>=3.8"]
+onnx = ["onnx>=1.17", "onnxscript>=0.2", "onnxruntime>=1.18"]
+imagenet = ["pyarrow>=15", "huggingface_hub>=0.24"]
+
+[project.scripts]
+distilllab-train = "distilllab.cli.train:main"
+distilllab-eval = "distilllab.cli.evaluate:main"
+distilllab-benchmark = "distilllab.cli.benchmark:main"
+distilllab-aggregate = "distilllab.cli.aggregate:main"
+distilllab-export-onnx = "distilllab.cli.export_onnx:main"
+distilllab-check-env = "distilllab.cli.check_env:main"
+distilllab-compare = "distilllab.cli.compare:main"
+distilllab-prepare-imagenet = "distilllab.cli.prepare_imagenet:main"
+
+[tool.setuptools.packages.find]
+include = ["distilllab*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "pretrained: requires the pretrained DeiT-Small checkpoint (downloaded or cached)",
+  "cuda: requires a CUDA device",
+  "dataset: requires a locally available dataset",
+  "slow: slower integration tests",
+]
+
+[tool.setuptools.package-data]
+"distilllab.deployment" = ["bundle/*"]

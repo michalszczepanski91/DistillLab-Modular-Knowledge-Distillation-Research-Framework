@@ -1,0 +1,41 @@
+# Shared, fixed training recipe for the Imagenette depth sweep (Milestone 3).
+# Every condition (A-D) and depth uses exactly this recipe; only depth, initialization and the
+# objectives differ between configs. This is a pilot recipe, NOT a tuned one (see docs/EXPERIMENT_PROTOCOL.md).
+_base_:
+  - ../../models/teacher_deit_small.yaml
+  - ../../models/student_deit_small_base.yaml
+  - ../../datasets/imagenette.yaml
+teacher:
+  class_subset: dataset        # restrict ImageNet-1k teacher logits to the 10 Imagenette classes
+student:
+  num_classes: 10
+  drop_path_rate: 0.1
+training:
+  epochs: 30
+  batch_size: 128
+  eval_batch_size: 256
+  precision: bf16
+  device: auto
+  grad_accum_steps: 1
+  clip_grad_norm: 1.0
+  log_every: 20
+  optimizer:
+    type: adamw
+    learning_rate: 2.5e-4
+    weight_decay: 0.05
+  scheduler:
+    type: cosine
+    warmup_epochs: 3
+    warmup_lr_init: 1.0e-6
+    min_lr: 1.0e-6
+evaluation:
+  select_metric: top1
+  evaluate_teacher: true
+  teacher_agreement: true
+  complexity: true
+  benchmark:
+    enabled: true
+    batch_sizes: [1, 64]
+    precision: bf16
+output:
+  root: experiments

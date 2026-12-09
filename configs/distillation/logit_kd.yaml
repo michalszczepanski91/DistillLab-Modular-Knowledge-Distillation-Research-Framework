@@ -1,0 +1,11 @@
+# Classical KD (Hinton et al. 2015): L = (1 - alpha) * CE + alpha * T^2 * KL(p_t(T) || p_s(T))
+# with alpha = 0.5, T = 4. The T^2 factor is applied inside logit_kl (scale_by_t2: true).
+distillation:
+  objectives:
+    - type: cross_entropy
+      weight: 0.5
+    - type: logit_kl
+      weight: 0.5
+      params:
+        temperature: 4.0
+        scale_by_t2: true

@@ -1,0 +1,16 @@
+# Configurable ViT student with the DeiT-Small geometry. Only depth is varied in the depth sweep.
+student:
+  architecture: configurable_vit
+  image_size: 224
+  patch_size: 16
+  embed_dim: 384
+  depth: 12
+  num_heads: 6
+  mlp_ratio: 4.0
+  qkv_bias: true
+  num_classes: 1000
+  drop_rate: 0.0
+  drop_path_rate: 0.0
+  class_token: true
+  global_pool: token
+  norm_eps: 1.0e-6

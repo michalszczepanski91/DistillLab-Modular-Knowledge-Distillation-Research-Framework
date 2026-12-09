@@ -1,0 +1,20 @@
+# Imagenette (fast.ai, imagenette2-320): 10 ImageNet-1k classes, 9469 train / 3925 val images.
+# Expected at ${DATASET_ROOT}/imagenette2-320/{train,val}/<wnid>/ (inside Docker: /data).
+# The 10 classes are a subset of ImageNet-1k, so the ImageNet teacher is used with its logits
+# restricted to these classes (teacher.class_subset: dataset). See docs/EXPERIMENT_PROTOCOL.md.
+dataset:
+  name: imagenette
+  root: ${DATASET_ROOT:-data}/imagenette2-320
+  num_workers: 8
+  holdout_fraction: 0.1   # 10% of official train -> val (model selection); official val -> test
+  split_seed: 0
+  preprocessing:          # must equal the DeiT teacher's pretrained preprocessing
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+    interpolation: bicubic
+    crop_pct: 0.9
+  augmentation:
+    scale: [0.35, 1.0]
+    hflip: 0.5
+student:
+  num_classes: 10

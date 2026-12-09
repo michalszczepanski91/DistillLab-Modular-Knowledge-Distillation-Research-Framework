@@ -1,0 +1,8 @@
+# Campaign 3 recipe: DeiT-Tiny teacher and 192-channel students on Imagenette (EXPERIMENT_PROTOCOL.md §9).
+# Identical to the DeiT-Small recipe (imagenette_depth_sweep/_recipe.yaml) except the teacher and student width.
+_base_:
+  - ../imagenette_depth_sweep/_recipe.yaml
+  - ../../models/teacher_deit_tiny.yaml       # contains only the teacher section
+student:
+  embed_dim: 192
+  num_heads: 3

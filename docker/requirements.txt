@@ -1,0 +1,18 @@
+# Pinned, identical for every docker profile (docker/build.sh). Validated on Jetson AGX Thor (L4T R39.2.1, driver 595.78).
+# torch/torchvision come from the PyTorch cu130 index (see Dockerfile).
+timm==1.0.31
+pyyaml==6.0.4
+numpy==2.5.4
+pillow==13.0.0
+safetensors==0.8.0
+pytest==9.2.0
+tensorboard==2.22.0
+matplotlib==3.11.2
+# ONNX export and verification (distilllab/deployment)
+onnx==1.23.2
+onnxscript==0.7.2
+onnx-ir==1.1.0
+onnxruntime==1.32.0
+# ImageNet-1k from the Hugging Face Hub (scripts/prepare_imagenet.py): parquet shards
+pyarrow==26.0.1
+huggingface_hub==2.6.0

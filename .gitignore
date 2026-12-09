@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+# datasets are never committed
+data/
+# experiment artifacts (checkpoints, logs) live outside git; see docs/EXPERIMENT_PROTOCOL.md
+experiments/*
+!experiments/README.md
+
+# exported models (ONNX bundles) are build artifacts
+exports/
