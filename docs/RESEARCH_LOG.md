@@ -238,3 +238,9 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   check `imagenet1k_throughput_check/20261209-181824_s0_238db4` completed (200 steps; ImageNet from a local
   ILSVRC-2012 copy in torchvision layout, 1,268,347 / 12,820 / 50,000 images). Maintainer's decision: skip the LR
   check and run Tiny d4 B and D for 30 epochs at LR 1e-4 (`imagenet1k_finetune/tiny/`, EXPERIMENT_PROTOCOL §10).
+- 2026-12-09: A100 throughput, measured (`imagenet1k_throughput_check/20261209-181824_s0_238db4`, Tiny d4 D, batch 256,
+  bf16, 12 cores, 12 loader workers): 1,586 img/s over the 200 steps (32.3 s), ≈ 1,760 img/s after the first
+  20 steps, oscillating 1,500–2,460 between log windows (typical of a data-loading limit; GPU utilisation not
+  recorded). Derived: ≈ 12 min per epoch, ≈ 6 h per 30-epoch run. Run overhead (file scan, final evaluation,
+  benchmark) ≈ 2.5 min. Lower per-core rate than Thor's CPU (≈ 147 vs 200 img/s per core); cause not identified
+  (CPU or network storage).
