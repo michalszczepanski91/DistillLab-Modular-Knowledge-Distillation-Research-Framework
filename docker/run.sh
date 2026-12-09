@@ -31,6 +31,12 @@ DATASET_ROOT="${DATASET_ROOT:-$REPO/data}"
 HF_CACHE="${HF_CACHE:-$HOME/.cache/huggingface}"
 mkdir -p "$HF_CACHE" "$DATASET_ROOT"
 
+if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+  echo "docker/run.sh: image $IMAGE not found on this machine. Build it once with: docker/build.sh $PROFILE" >&2
+  echo "  (check the driver with nvidia-smi: >= 580 -> cu130, older -> cu126; then export DISTILLLAB_PROFILE=<profile>)" >&2
+  exit 1
+fi
+
 GPU_ARGS=()
 case "$GPUS" in
   none) ;;
