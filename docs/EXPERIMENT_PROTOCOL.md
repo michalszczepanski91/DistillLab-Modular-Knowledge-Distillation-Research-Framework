@@ -185,3 +185,9 @@ GPUS=device=0 CPUSET=0-11 docker/run.sh python scripts/train.py \
 # stage 1: the six LR-check runs, one after another on one GPU
 GPUS=device=0 CPUSET=0-11 scripts/run_campaign.sh configs/experiments/imagenet1k_finetune/lr_check/d4_*.yaml
 ```
+
+**Decision (maintainer, 2026-12-09): stage 1 skipped for now.** The first full runs are Tiny d4 B and D
+(`configs/experiments/imagenet1k_finetune/tiny/d4_{B,D}.yaml`, 30 epochs, seed 0) at the recipe's default LR 1e-4,
+the same for B and D. The LR is therefore an **untuned assumption**: B − D is a fair comparison at that LR, but
+the absolute accuracies may be below what a tuned LR would give. The stage-1 configs stay available.
+

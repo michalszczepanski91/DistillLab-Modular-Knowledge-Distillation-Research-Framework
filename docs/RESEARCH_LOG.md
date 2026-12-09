@@ -234,3 +234,7 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
 - 2026-12-09: maintainer's choice: campaign 4 starts with DeiT-Tiny width at depth 4 (teacher blocks 0, 4, 7, 11;
   2.16 M parameters with the 1000-class head; 0.54 % ImageNet top-1 before fine-tuning, R10). The stage-1 LR check
   now runs on Tiny d4 instead of d6 (`lr_check/d4_{B,D}_lr*.yaml`; the d6 files were removed, never run).
+- 2026-12-09: first run on the A100 server (x86_64, image cu130 built there; 107 tests pass): stage-0 throughput
+  check `imagenet1k_throughput_check/20261209-181824_s0_238db4` completed (200 steps; ImageNet from a local
+  ILSVRC-2012 copy in torchvision layout, 1,268,347 / 12,820 / 50,000 images). Maintainer's decision: skip the LR
+  check and run Tiny d4 B and D for 30 epochs at LR 1e-4 (`imagenet1k_finetune/tiny/`, EXPERIMENT_PROTOCOL §10).
