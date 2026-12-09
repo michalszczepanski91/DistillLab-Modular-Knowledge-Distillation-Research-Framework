@@ -4,9 +4,11 @@
 - **Possible teacher/test overlap on Imagenette.** Imagenette images come from ImageNet, and the DeiT-S teacher was
   trained on ImageNet-1k train. We have not checked whether Imagenette's validation images (our test split) are among
   them. The teacher's reference accuracy (99.82 %) may be inflated (*unverified assumption*). See EXPERIMENT_PROTOCOL §4.
-- **One shared learning rate for random and teacher initialization.** Controlled, but possibly unfavourable to one
-  of the two. No LR sweep yet.
-- **The pilot uses a single seed.** All pilot results are preliminary. Variability is not yet quantified.
+- **B and D were trained with different learning rates** (campaigns 2 and 3, each method at its own
+  validation-chosen LR). The D − B difference therefore mixes the effect of KD with the effect of the LR.
+  Campaign 4 (EXPERIMENT_PROTOCOL §10) uses one LR for both.
+- **The first pilot (R2) used a single seed.** Campaigns 2 and 3 use 3 seeds. Differences below about 1 point
+  in single-seed results are not interpretable.
 - **Imagenette is small (8.5k training images) and easy.** Absolute accuracies of randomly initialized ViTs are low
   in this regime, and conclusions may not transfer to ImageNet-1k.
 
@@ -25,13 +27,16 @@
 - A tensor that is shape-compatible is transferred even when another tensor of the same module is not. Example:
   in a width change, `head.bias` (shape [classes]) is transferred while `head.weight` stays random. This is
   reported in `init_report.json`, but it is a per-tensor policy, not a per-module one.
-- Data loading decodes JPEGs on the CPU every epoch (no caching or DALI). The KD runs at depth 12 reached about
-  385 img/s on Thor. Whether decoding limits that speed has not been profiled.
+- Data loading decodes and augments JPEGs on the CPU every epoch (no caching or DALI). With the ImageNet
+  augmentation this needs about 12 cores per run to keep a fast GPU busy (measured on Thor's CPU: 641 img/s with
+  4 cores, 2,802 with 14). A100 host CPUs have not been measured.
+- Pillow 13 refuses the zero-bit posterize that timm's RandAugment can ask for. `distilllab/datasets/imagefolder.py`
+  replaces that operation with the black image older Pillow returned. Remove the workaround once timm handles it.
 - Timestamps in run ids use the container's clock (UTC). `status.json` uses explicit UTC ISO times.
 
 ## Portability and export
 - x86_64 images (RTX, A100) are designed but **not verified**: this machine is aarch64 with no x86 emulation.
-  Only Thor has run the code on a GPU.
+  Only Thor has run the code on a GPU. On a new machine, run `check_env.py` and the tests first.
 - Results from different GPUs are not bit-identical (kernels, TF32). The aggregation keeps them apart (docs/HARDWARE.md).
 - ONNX models are fp32 only. They have been verified with onnxruntime on the CPU; ORT-CUDA and TensorRT have not been tested.
   Attention is exported from SDPA. Older runtimes without opset 18 support cannot load them.

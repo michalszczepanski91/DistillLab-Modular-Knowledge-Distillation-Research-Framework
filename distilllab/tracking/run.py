@@ -96,9 +96,6 @@ class Run:
         p = self.path / name
         p.write_text(json.dumps(obj, indent=2, default=_json_default))
 
-    def read_json(self, name: str) -> Any:
-        return json.loads((self.path / name).read_text())
-
     def set_status(self, status: str, event: str | None = None, **info: Any) -> None:
         p = self.path / "status.json"
         st = json.loads(p.read_text()) if p.exists() else {"history": []}

@@ -1,7 +1,7 @@
 """Evaluate a teacher or student defined by a config (optionally with a trained checkpoint).
 
   # reference accuracy of the (class-restricted) pretrained teacher on the test split
-  python scripts/evaluate.py --config configs/experiments/imagenette/d6_teacher_init_kd.yaml --model teacher
+  python scripts/evaluate.py --config configs/experiments/imagenette_depth_sweep_v2/d6_D.yaml --model teacher
   # a trained run's best checkpoint
   python scripts/evaluate.py --run experiments/<name>/<run_id> --checkpoint best --split test
 Results are printed as JSON; --out writes them to a new file (existing files are never overwritten).

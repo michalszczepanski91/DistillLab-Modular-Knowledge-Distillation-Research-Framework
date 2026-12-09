@@ -223,3 +223,8 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   so earlier campaigns are unaffected). Measured loader throughput (Thor CPU, DeiT augmentation): 4 cores 641,
   8 cores 1,653, 14 cores 2,802 img/s. Campaign 4 (ImageNet-1k fine-tuning on an A100) proposed in
   EXPERIMENT_PROTOCOL.md §10, awaiting approval.
+- 2026-12-09: maintainer decision: 12 CPU cores per A100 run (EXPERIMENT_PROTOCOL.md §10 updated; recipe itself
+  still awaiting approval). Repository clean-up before the first push: removed unused imports (runner, benchmark,
+  a test) and the unused `RunDir.read_json`, fixed a stale config path in `evaluate.py`'s help, rewrote README.md in
+  plain language (what the project does, findings so far, multi-GPU usage), refreshed KNOWN_LIMITATIONS (LR
+  confound, CPU data loading, Pillow workaround) and ROADMAP. No change to training behaviour.

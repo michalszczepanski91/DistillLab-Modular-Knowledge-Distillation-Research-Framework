@@ -129,7 +129,7 @@ comparison as campaign 2 at the DeiT-Tiny width.
 - Cross-width comparisons (Tiny vs Small) use the same depth and method; both are on Imagenette, so they say
   nothing about ImageNet-1k accuracy.
 
-## 10. Campaign 4: ImageNet-1k fine-tuning on an A100 — PROPOSAL (2026-12-09, not approved, nothing run)
+## 10. Campaign 4: ImageNet-1k fine-tuning on an A100 — PROPOSAL (2026-12-09; core count decided, recipe not yet approved, nothing run)
 
 Goal: ImageNet-1k top-1 of the pruned students (B and D, 1000-class heads), comparable with the literature, for
 the 192- and 384-channel widths. Baseline already measured (RESULTS.md §R10): teachers 72.19 / 79.88 %, pruned
@@ -141,9 +141,10 @@ Data-loading throughput with the DeiT augmentation of `configs/datasets/imagenet
 cores (2026-12-09, 7,680 ImageNet val images, batch 256): 4 cores 641 img/s (835 without RandAugment and random
 erasing), 8 cores 1,653 img/s, 14 cores 2,802 img/s. A100 host cores will differ (not measured).
 *Estimate*: with 4 cores an epoch of 1.28 M images takes ≈ 33 min whatever the model, because the GPU waits
-for data; 12–16 cores (≈ 2,500–3,000 img/s) bring it to ≈ 7–9 min if the GPU keeps up. **Recommendation:**
-1 GPU per run is right; 4 cores are enough for evaluation but make training ~4× slower; ask for 12–16 cores per
-run (on a typical 8-GPU node with ≥ 96 cores that is the GPU's fair share).
+for data; 12–16 cores (≈ 2,500–3,000 img/s) bring it to ≈ 7–9 min if the GPU keeps up.
+**Decision (maintainer, 2026-12-09): 1 GPU and 12 cores per run**, e.g. `GPUS=device=0 CPUSET=0-11`,
+`GPUS=device=1 CPUSET=12-23`. `imagenet1k.yaml` already uses 12 loader workers. *Estimate*: ≈ 2,400 img/s,
+≈ 9 min per epoch. 4 cores remain enough for evaluation.
 
 **Recipe (proposed).**
 - Data: ImageNet-1k train (`scripts/prepare_imagenet.py --split train`, ≈ 147 GB), 1 % stratified hold-out
@@ -163,9 +164,10 @@ run (on a typical 8-GPU node with ≥ 96 cores that is the GPU's fair share).
 - Same A100 model and software image for every run; `compare.py` refuses to mix Thor and A100 results.
 
 **Stages and cost (estimates, GPU-hours on one A100).**
-| stage | runs | epochs | 4 cores | 12–16 cores |
-|---|---|---|---|---|
-| 0. throughput check (cores 4/8/16, Tiny d6 D) | 3 | ~0.1 each | 0.5 h | 0.5 h |
-| 1. LR check (Tiny d6, B and D, 3 LRs) | 6 | 5 | 16 h | 4–5 h |
-| 2. main: 2 widths × 3 depths × {B, D} | 12 | 30 | ≈ 200 h | ≈ 45–60 h |
+| stage | runs | epochs | GPU-hours (12 cores per run) |
+|---|---|---|---|
+| 0. throughput check (Tiny d6 D, 12 cores; confirms the ≈ 9 min/epoch estimate) | 1 | ~0.1 | 0.5 h |
+| 1. LR check (Tiny d6, B and D, 3 LRs) | 6 | 5 | ≈ 4.5 h |
+| 2. main: 2 widths × 3 depths × {B, D} | 12 | 30 | ≈ 55 h |
+Runs are independent: on several GPUs at once (each with its own 12 cores) the wall-clock time shrinks accordingly.
 Stage 2 is the expensive part; it can start with d6 only (4 runs) if budget is short.

@@ -1,129 +1,145 @@
 # DistillLab
 
-A modular, configuration-driven research framework for **knowledge distillation (KD)** between
-neural networks, starting with Vision Transformers for image classification (PyTorch + timm).
+DistillLab makes Vision Transformers smaller and checks what that costs in accuracy and what it gains in speed.
 
-The current milestone (M0–M2) provides:
+We start from a pretrained **teacher**, DeiT-Small (384 channels) or DeiT-Tiny (192 channels), each with 12 blocks.
+We build **students** with fewer blocks (8, 6 or 4) and train them in four ways:
 
-- configurable ViT students built from YAML (depth, width, heads, MLP ratio, patch size, resolution,
-  dropout, stochastic depth, tokens, pooling, normalization, head), validated before construction;
-- a pretrained DeiT-Small/16 teacher (timm `deit_small_patch16_224.fb_in1k`) with recorded provenance and checksums;
-- student initialization strategies (random, uniform / first-K / last-K / explicit teacher blocks,
-  checkpoint) with a per-tensor transfer report;
-- modular objectives (cross-entropy, soft-target logit KD with T² scaling) behind a registry;
-- one training engine for supervised training and KD (bf16/fp16/fp32, gradient accumulation and
-  clipping, cosine schedule with warmup, best/last checkpoints, exact resume);
-- self-contained, never-overwritten experiment directories with full provenance;
-- evaluation (top-1/top-5, loss, teacher agreement), complexity (params, MACs) and latency/throughput benchmarking;
-- result aggregation across runs and seeds.
+| method | the student starts from… | and learns from… |
+|---|---|---|
+| A | random weights | the labels (cross-entropy) |
+| B | the teacher's weights (a subset of its blocks) | the labels |
+| C | random weights | the labels and the teacher's predictions (knowledge distillation, KD) |
+| D | the teacher's weights | the labels and the teacher's predictions |
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design, [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md)
-for the methodology and [docs/RESULTS.md](docs/RESULTS.md) for measured results.
+Every experiment is described by a YAML file and runs in Docker. Each run writes its own directory, which is never
+overwritten. It holds the exact configuration, the code version, the hardware, the logs and the results, so every
+number in [docs/RESULTS.md](docs/RESULTS.md) can be traced back to a run.
 
-## Installation (Docker, recommended)
+## What we know so far
 
-Everything runs in a container; nothing is installed on the host. One Dockerfile, two **hardware profiles**
-that differ only in the CUDA build of PyTorch (torch 2.14.1, torchvision 0.29.1, timm 1.0.31, onnx and
-onnxruntime are identical). Details, supported GPUs and comparability rules: [docs/HARDWARE.md](docs/HARDWARE.md).
+All measured on a Jetson AGX Thor. Details, sources and caveats are in [docs/RESULTS.md](docs/RESULTS.md).
 
-| profile | CUDA | host driver | use for |
-|---|---|---|---|
-| `cu130` (default) | 13.0 | ≥ 580 | Jetson AGX Thor (validated), RTX 50xx, any RTX 20/30/40xx, A100 or H100 with a new driver |
-| `cu126` | 12.6 | ≥ 525 (≥ 560 recommended) | A100, H100 and RTX 20/30/40xx servers with older drivers |
+- **Starting from the teacher's weights matters most.** On Imagenette (10 ImageNet classes), B and D are 18–26
+  points better than A and C at every depth.
+- **KD on top of the teacher's weights (D vs B) helps only the smallest students.** It adds +0.7 points (Small) and
+  +1.8 points (Tiny) at depth 4, and does little or slightly hurts at depths 6–8. B and D were trained with
+  different learning rates, so this comparison is not yet clean.
+- **Narrower beats shallower.** At the same compute, a Tiny student with more blocks is more accurate than a Small
+  student with fewer blocks.
+- **Pruning without training is not enough.** On ImageNet-1k, the teachers score 72.2 % (Tiny) and 79.9 %
+  (Small). Students cut to 6 blocks and not retrained drop to 14 % and 28 %. Fine-tuning on ImageNet is the next
+  step ([docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) §10).
+
+## Getting started
+
+You need Docker and the NVIDIA Container Toolkit, or JetPack on a Jetson. Nothing is installed on the host.
 
 ```bash
-nvidia-smi                                     # shows the host driver version -> choose the profile
-docker/build.sh cu130                          # or: docker/build.sh cu126   (image distilllab:<profile>)
-export DISTILLLAB_PROFILE=cu130                # which image docker/run.sh uses (default cu130)
-docker/run.sh python scripts/check_env.py      # GPU supported? native bf16? numerical self-test -> "ready": true
+nvidia-smi                                   # driver >= 580: use cu130; older driver: use cu126
+docker/build.sh cu130                        # builds the image distilllab:cu130 (about 5 minutes)
+export DISTILLLAB_PROFILE=cu130              # tells docker/run.sh which image to use
+docker/run.sh python scripts/check_env.py    # must print "ready": true
+docker/run.sh python -m pytest -q            # all tests must pass (about 1 minute)
 ```
 
-Requirements on the host: Docker and the NVIDIA Container Toolkit (desktop and server) or JetPack's NVIDIA
-runtime (Jetson). `docker/run.sh` detects which one is present (`GPUS=auto`; `GPUS=none` for CPU only,
-`GPUS='"device=0"'` to pick one GPU). It mounts the repository at `/workspace`, `$DATASET_ROOT` (default `./data`)
-read-only at `/data`, and the Hugging Face cache (default `~/.cache/huggingface`) at `/hf-cache`. It runs as
-your user, so the files it creates belong to you. With no arguments it opens a shell.
+`docker/run.sh <command>` runs a command in the container. With no command, it opens a shell there. Inside the
+container:
 
-GPUs without native bf16 (RTX 20xx, T4, V100) are refused with a clear message: pass
-`training.precision=fp16 evaluation.benchmark.precision=fp16`. Without Docker:
-`pip install -e .[dev,logging,plots,onnx]` in a virtual environment.
+- the repository is at `/workspace`;
+- the data (`./data`, or `$DATASET_ROOT`) is mounted read-only at `/data`;
+- pretrained weights are cached in `~/.cache/huggingface`.
+
+Files are created as your user, not as root. Supported GPUs and the two image profiles are described in
+[docs/HARDWARE.md](docs/HARDWARE.md).
+
+### On a shared server with many GPUs (e.g. A100)
+
+Give each run one GPU and a fixed set of CPU cores:
+
+```bash
+GPUS=device=0 CPUSET=0-11  docker/run.sh python scripts/train.py --config <config.yaml>
+GPUS=device=1 CPUSET=12-23 docker/run.sh python scripts/train.py --config <other config.yaml>
+```
+
+The container sees only that GPU and those cores, and the data loader never starts more workers than the cores
+it has. For ImageNet training, use about 12 cores per run: the CPU decodes and augments every image, and with only
+4 cores the GPU spends most of its time waiting. For evaluation, 4 cores are enough.
 
 ## Data
 
-| Dataset | Use | How to obtain |
+The framework never downloads a dataset by itself.
+
+| dataset | used for | how to get it |
 |---|---|---|
-| `synthetic` | Level A functional tests | generated, deterministic |
-| `imagenette` | Level B pilot experiments | `mkdir -p data && cd data && curl -LO https://s3.amazonaws.com/fast-ai-imageclas/imagenette2-320.tgz && tar xzf imagenette2-320.tgz` (archive sha256 `569b4497c98db6dd29f335d1f109cf315fe127053cedf69010d047f0188e158c`, measured 2026-12-07) |
-| `imagenet1k` | Level C | not downloaded automatically (gated; accept the terms on the Hugging Face Hub with your own account, then `export HF_TOKEN=...` or `docker/run.sh hf auth login`). `docker/run.sh python scripts/prepare_imagenet.py --split validation` writes `data/imagenet/val/<wnid>/` (50,000 images, enough for evaluation); `--split train` adds the training images (~147 GB). Or place the official files at `$DATASET_ROOT/imagenet/{train,val}/<wnid>/` |
+| `synthetic` | quick functional tests | generated on the fly |
+| `imagenette` | small experiments (10 classes) | `mkdir -p data && cd data && curl -LO https://s3.amazonaws.com/fast-ai-imageclas/imagenette2-320.tgz && tar xzf imagenette2-320.tgz` |
+| `imagenet1k` | full-scale experiments (1000 classes) | see below |
 
-Datasets are never downloaded by the framework itself.
-
-## Usage
+ImageNet-1k is gated. You need your own Hugging Face account, with the dataset's terms accepted at
+huggingface.co/datasets/ILSVRC/imagenet-1k, and your own token (`export HF_TOKEN=...` or
+`docker/run.sh hf auth login`). Never commit the token. Then:
 
 ```bash
-# Run the tests (CPU tests run in about 1 minute; the pretrained-teacher test uses the cached DeiT-S weights)
-docker/run.sh python -m pytest -q
+docker/run.sh python scripts/prepare_imagenet.py --split validation   # 50,000 images, ~6.7 GB, enough for evaluation
+docker/run.sh python scripts/prepare_imagenet.py --split train        # 1.28 M images, ~147 GB, for training
+```
 
-# Level A smoke test: tiny ViT + tiny random teacher on synthetic data, on the CPU
-docker/run.sh python scripts/train.py --config configs/experiments/smoke_synthetic.yaml
+This writes `data/imagenet/{val,train}/<class id>/*.JPEG` and a manifest with checksums. If you already have
+ImageNet in that layout, put it there instead.
 
-# Validate a config and show the resolved config and the init report, without training
-docker/run.sh python scripts/train.py --config configs/experiments/imagenette_depth_sweep/d6_D.yaml --dry-run
+## Everyday commands
 
-# Train one condition, with command-line overrides
-docker/run.sh python scripts/train.py --config configs/experiments/imagenette_depth_sweep/d6_D.yaml \
-    experiment.seed=1 training.epochs=30
+```bash
+# Check a config without training: prints the resolved config and which weights come from the teacher
+docker/run.sh python scripts/train.py --config configs/experiments/imagenette_depth_sweep_v2/d6_D.yaml --dry-run
 
-# Resume an interrupted run (from its last epoch-boundary checkpoint)
+# Train. Anything in the config can be changed on the command line
+docker/run.sh python scripts/train.py --config configs/experiments/imagenette_depth_sweep_v2/d6_D.yaml experiment.seed=1
+
+# Continue an interrupted run, or repeat a finished one exactly
 docker/run.sh python scripts/train.py --resume experiments/<name>/<run_id>
-
-# Re-run an experiment from its stored resolved configuration
 docker/run.sh python scripts/train.py --config experiments/<name>/<run_id>/config.resolved.yaml
 
-# Reference accuracy of the frozen teacher (logits restricted to the dataset classes)
-docker/run.sh python scripts/evaluate.py --config configs/experiments/imagenette_depth_sweep/d12_D.yaml --model teacher
-# ImageNet-1k, evaluation only: teacher, and a student pruned to 6 blocks without fine-tuning
+# Accuracy of the teacher, or of a student pruned to 6 blocks without training, on ImageNet-1k
 docker/run.sh python scripts/evaluate.py --config configs/experiments/imagenet1k_eval/deit_tiny.yaml --model teacher --split test
 docker/run.sh python scripts/evaluate.py --config configs/experiments/imagenet1k_eval/deit_tiny.yaml --split test student.depth=6
 
-# Evaluate a trained checkpoint
+# Accuracy of a trained run
 docker/run.sh python scripts/evaluate.py --run experiments/<name>/<run_id> --checkpoint best --split test
 
-# Export trained students to ONNX (+ verification against PyTorch, test accuracy with onnxruntime,
-# a README and a standalone predict_onnx.py for whoever receives the models)
-docker/run.sh python scripts/export_onnx.py --root experiments --filter imagenette_d --eval-test --archive
-
-# Inference benchmark (latency, throughput, peak memory, MACs)
+# Speed: latency, throughput, memory and compute of an architecture
 docker/run.sh python scripts/benchmark.py --config configs/models/student_d6.yaml --batch-sizes 1 64 --precision bf16
 
-# Generate the depth-sweep configs and run a campaign (one container per run; failures are recorded)
-docker/run.sh python scripts/generate_sweep.py
-SEEDS="0 1 2" scripts/run_campaign.sh configs/experiments/imagenette_depth_sweep/d6_{A,B,C,D}.yaml
+# A campaign: many configs × seeds, one container per run; a failed run is recorded and the rest continue
+SEEDS="1 2 3" scripts/run_campaign.sh configs/experiments/imagenette_depth_sweep_v2/d6_{A,B,C,D}.yaml
 
-# Aggregate runs into tables (mean ± std over seeds) and a figure
+# Results tables: mean ± std over seeds, and paired differences between methods
 docker/run.sh python scripts/aggregate.py --root experiments --filter imagenette --plot
-docker/run.sh python scripts/compare.py paired --filter imagenette_v2_ --out experiments/_aggregates/<name>  # mean ± std, paired differences
-```
+docker/run.sh python scripts/compare.py paired --filter imagenette_v2_ --out experiments/_aggregates/<name>
 
-Overrides use dotted paths and YAML values: `student.depth=4`, `distillation.objectives.1.params.temperature=2.0`.
+# Export trained students to ONNX, checked against PyTorch, with a README and a small prediction script
+docker/run.sh python scripts/export_onnx.py --root experiments --filter imagenette_v2_ --eval-test --archive
+```
 
 ## Configuration
 
-Experiment configs compose small files through `_base_` includes (deep merge, later files win):
+A config is built from small YAML files. `_base_` lists the files to start from, and later values win:
 
 ```
-configs/models/        teacher_deit_small.yaml, student_deit_small_base.yaml, student_d{12,8,6,4}.yaml
-configs/datasets/      imagenette.yaml, imagenet1k.yaml
-configs/distillation/  supervised.yaml, logit_kd.yaml
-configs/experiments/   smoke_synthetic.yaml, imagenette_depth_sweep/{_recipe.yaml, d<depth>_<A|B|C|D>.yaml}
+configs/models/        teachers (DeiT-Small, DeiT-Tiny) and students (depth 12/8/6/4)
+configs/datasets/      imagenette, imagenet1k
+configs/distillation/  supervised (labels only), logit_kd (labels + teacher)
+configs/experiments/   complete experiments, one folder per campaign
 ```
 
-All options, with defaults and comments, are in the dataclasses in [distilllab/config.py](distilllab/config.py).
-Unknown keys, wrong types and incompatible combinations are rejected with the dotted path of the problem.
-`${VAR}` and `${VAR:-default}` read environment variables.
+Every option, with its default and an explanation, is in [distilllab/config.py](distilllab/config.py). A typo, a
+wrong type or an impossible combination stops the run before it starts, with the path of the bad key.
+`${VAR}` and `${VAR:-default}` read environment variables. On the command line, `student.depth=4` or
+`distillation.objectives.1.params.temperature=2.0` overrides a value.
 
-Classical KD, `L = (1 − α)·CE + α·T²·KL(p_t(T) ‖ p_s(T))`, is written as two objectives with weights
-`1 − α` and `α`. The T² factor is applied inside `logit_kl`:
+KD is written as a weighted sum of two losses. This is the one used in all our campaigns: half cross-entropy, half
+the teacher-matching term at temperature 4.
 
 ```yaml
 distillation:
@@ -132,28 +148,35 @@ distillation:
     - {type: logit_kl, weight: 0.5, params: {temperature: 4.0}}
 ```
 
-## Outputs
+## Where to read more
 
-Each run gets its own directory, `experiments/<experiment.name>/<YYYYmmdd-HHMMSS>_s<seed>_<rand>/`. It is never reused.
-It holds the original and resolved configs, provenance (git state, a source snapshot with its hash,
-environment, hardware), the teacher checksum, the init report, per-step and per-epoch metrics (CSV and JSONL),
-TensorBoard logs, checkpoints, the final metrics and the run status (running, completed, failed or interrupted).
-See [distilllab/tracking/run.py](distilllab/tracking/run.py).
+| document | what is in it |
+|---|---|
+| [docs/RESULTS.md](docs/RESULTS.md) | every measured result, with the run it comes from |
+| [docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) | how experiments are designed and compared, and campaign plans |
+| [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md) | dated diary of decisions, problems and fixes |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | what is done and what comes next |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | caveats you should know before trusting a number |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | how the code is organised and how to extend it |
+| [docs/HARDWARE.md](docs/HARDWARE.md) | GPUs, Docker profiles, comparing results across machines |
+| [AGENTS.md](AGENTS.md) | rules for anyone (person or AI agent) changing the code |
 
 ## Repository layout
 
 ```
-distilllab/   config.py, runner.py, models/, adapters/, initialization/, mapping/, losses/,
-              datasets/, training/, evaluation/, tracking/, cli/
+distilllab/   the library: config, models, weight transfer, losses, datasets, training, evaluation, export
+scripts/      command-line entry points (train, evaluate, benchmark, compare, export, prepare_imagenet)
 configs/      YAML configurations
-scripts/      CLI wrappers, sweep generator, campaign runner
-tests/        pytest suite (CPU; one test uses the pretrained teacher)
-docker/       Dockerfile, pinned requirements, run wrapper
-docs/         architecture, protocol, roadmap, research log, results, limitations, references
-experiments/  run outputs (git-ignored)
+tests/        pytest suite (runs on the CPU)
+docker/       Dockerfile, pinned package versions, build and run scripts
+docs/         documentation (table above)
+data/         datasets (not in git)
+experiments/  run outputs (not in git)
+exports/      exported ONNX models (not in git)
 ```
 
 ## License
 
-Framework code: Apache-2.0. The DeiT-Small weights are Apache-2.0 (facebookresearch/deit, via timm).
-Imagenette is distributed by fast.ai. Its images come from ImageNet and are subject to ImageNet's terms.
+The framework code is Apache-2.0. The DeiT-Small and DeiT-Tiny weights are Apache-2.0 (facebookresearch/deit,
+loaded through timm). Imagenette is distributed by fast.ai. Its images, like ImageNet-1k's, are subject to
+ImageNet's terms of use.

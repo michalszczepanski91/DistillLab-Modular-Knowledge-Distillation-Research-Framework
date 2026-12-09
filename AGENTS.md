@@ -29,7 +29,7 @@ docker/run.sh python scripts/aggregate.py --filter <substr> --plot
 docker/run.sh python scripts/compare.py select-lr|paired --filter <prefix> --out experiments/_aggregates/<name>   # campaign analysis
 docker/run.sh python scripts/check_env.py                 # GPU / profile / bf16 readiness
 docker/run.sh python scripts/prepare_imagenet.py --split validation   # gated: needs the user's HF token; never commit it
-GPUS=device=0 CPUSET=0-3 docker/run.sh ...                # shared multi-GPU server: one GPU, fixed cores
+GPUS=device=0 CPUSET=0-11 docker/run.sh ...               # shared multi-GPU server: one GPU, 12 cores per run
 docker/run.sh python scripts/export_onnx.py --runs <run_dir> [...] --eval-test   # ONNX bundle in exports/onnx/
 ```
 

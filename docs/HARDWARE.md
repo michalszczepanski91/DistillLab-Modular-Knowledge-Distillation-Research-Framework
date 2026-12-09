@@ -42,7 +42,17 @@ docker/run.sh python -m pytest -q            # 4. all tests must pass
 docker/run.sh python scripts/train.py --config configs/experiments/imagenette_depth_sweep/d6_D.yaml
 ```
 
-On a multi-GPU server, pick one GPU per run with `GPUS='"device=1"' docker/run.sh ...`. Training uses a single GPU.
+On a multi-GPU server, give each run one GPU and its own CPU cores. Training uses a single GPU.
+
+```bash
+GPUS=device=0 CPUSET=0-11  docker/run.sh python scripts/train.py --config <a.yaml>
+GPUS=device=1 CPUSET=12-23 docker/run.sh python scripts/train.py --config <b.yaml>
+```
+
+The CPU decodes and augments every training image. With the ImageNet augmentation, Thor's cores load
+641 img/s with 4 cores, 1,653 with 8 and 2,802 with 14 (measured 2026-12-09). We use 12 cores per training run,
+so that the GPU is not left waiting. 4 cores are enough for evaluation. The data loader caps its worker count
+at the number of cores the container may use.
 
 ## What is checked at run time
 

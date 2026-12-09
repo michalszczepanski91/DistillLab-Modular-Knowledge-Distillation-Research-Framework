@@ -12,7 +12,8 @@
 # Environment: DISTILLLAB_PROFILE (default cu130; see docker/build.sh), IMAGE (default distilllab:<profile>),
 #              GPUS (auto | all | none | a device list like "device=0,1"; default auto),
 #              CPUSET (CPU cores the container may use, e.g. "0-3"; default: all). On a shared multi-GPU server:
-#                GPUS=device=0 CPUSET=0-3 docker/run.sh python scripts/train.py ...
+#                GPUS=device=0 CPUSET=0-11 docker/run.sh python scripts/train.py ...
+#              (ImageNet training needs about 12 cores per run to keep the GPU busy; evaluation needs 4.)
 #              The data loader never starts more workers than the cores it may use (distilllab/runner.py).
 #              DOCKER_EXTRA_ARGS (extra `docker run` args),
 #              HF_HUB_OFFLINE (default 0; set 1 to forbid downloads once the cache is populated),
