@@ -179,7 +179,8 @@ Stage 2 configs are generated once the LR is chosen (`scripts/generate_sweep.py 
 # stage 0: throughput check, ~200 steps; a separate experiment name so it never mixes with real runs
 GPUS=device=0 CPUSET=0-11 docker/run.sh python scripts/train.py \
   --config configs/experiments/imagenet1k_finetune/lr_check/d4_D_lr0.0001.yaml \
-  experiment.name=imagenet1k_throughput_check training.epochs=1 training.max_steps_per_epoch=200
+  experiment.name=imagenet1k_throughput_check training.epochs=1 training.max_steps_per_epoch=200 \
+  training.scheduler.warmup_epochs=0 training.log_every=20 dataset.root=/data  # with DATASET_ROOT=<ImageNet dir>
 # -> metrics/train_steps.csv, column img_per_s (expect ≈ 2,000–3,000 with 12 cores)
 # stage 1: the six LR-check runs, one after another on one GPU
 GPUS=device=0 CPUSET=0-11 scripts/run_campaign.sh configs/experiments/imagenet1k_finetune/lr_check/d4_*.yaml
