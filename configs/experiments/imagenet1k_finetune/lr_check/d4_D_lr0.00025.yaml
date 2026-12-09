@@ -2,17 +2,17 @@
 _base_:
 - _recipe.yaml
 experiment:
-  name: imagenet1k_lrcheck_tiny_d6_D_teacherinit_logit_kd_lr0.00025
+  name: imagenet1k_lrcheck_tiny_d4_D_teacherinit_logit_kd_lr0.00025
   seed: 0
   tags:
   - imagenet1k_lr_check
-  - depth6
+  - depth4
   - condD
   - lr0.00025
   description: 'imagenet1k_lr_check, condition D: init=uniform_teacher_blocks, objectives=logit_kd,
     lr=0.00025'
 student:
-  depth: 6
+  depth: 4
   initialization:
     strategy: uniform_teacher_blocks
 distillation:

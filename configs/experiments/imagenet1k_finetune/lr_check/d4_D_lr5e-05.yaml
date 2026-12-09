@@ -2,23 +2,27 @@
 _base_:
 - _recipe.yaml
 experiment:
-  name: imagenet1k_lrcheck_tiny_d6_B_teacherinit_supervised_lr5e-05
+  name: imagenet1k_lrcheck_tiny_d4_D_teacherinit_logit_kd_lr5e-05
   seed: 0
   tags:
   - imagenet1k_lr_check
-  - depth6
-  - condB
+  - depth4
+  - condD
   - lr5e-05
-  description: 'imagenet1k_lr_check, condition B: init=uniform_teacher_blocks, objectives=supervised,
+  description: 'imagenet1k_lr_check, condition D: init=uniform_teacher_blocks, objectives=logit_kd,
     lr=5e-05'
 student:
-  depth: 6
+  depth: 4
   initialization:
     strategy: uniform_teacher_blocks
 distillation:
   objectives:
   - type: cross_entropy
-    weight: 1.0
+    weight: 0.5
+  - type: logit_kl
+    weight: 0.5
+    params:
+      temperature: 4.0
 training:
   optimizer:
     learning_rate: 5.0e-05

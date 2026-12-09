@@ -231,3 +231,6 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
 - 2026-12-09: Campaign 4 configs added (`configs/experiments/imagenet1k_finetune/`: recipe at widths 384 and 192,
   stage-1 LR check d6 B/D × {5e-5, 1e-4, 2.5e-4}, 5 epochs), checked with `--dry-run` on Thor (no train split
   here, so not trained). Apache-2.0 LICENSE file added. Nothing launched; the A100 runs are started by the maintainer.
+- 2026-12-09: maintainer's choice: campaign 4 starts with DeiT-Tiny width at depth 4 (teacher blocks 0, 4, 7, 11;
+  2.16 M parameters with the 1000-class head; 0.54 % ImageNet top-1 before fine-tuning, R10). The stage-1 LR check
+  now runs on Tiny d4 instead of d6 (`lr_check/d4_{B,D}_lr*.yaml`; the d6 files were removed, never run).

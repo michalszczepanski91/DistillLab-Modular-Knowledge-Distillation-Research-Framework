@@ -1,4 +1,4 @@
-# Campaign 4, stage 1: one learning rate for both B and D, chosen on Tiny d6 with 5 short epochs
+# Campaign 4, stage 1: one learning rate for both B and D, chosen on Tiny d4 with 5 short epochs
 # (EXPERIMENT_PROTOCOL.md §10). Rule: best mean hold-out top-1 over B and D; ties (< 0.1 pp) go to 1e-4.
 _base_:
   - ../_recipe_tiny.yaml
