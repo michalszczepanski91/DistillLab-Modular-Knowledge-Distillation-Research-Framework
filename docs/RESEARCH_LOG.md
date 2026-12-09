@@ -244,3 +244,5 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   recorded). Derived: ≈ 12 min per epoch, ≈ 6 h per 30-epoch run. Run overhead (file scan, final evaluation,
   benchmark) ≈ 2.5 min. Lower per-core rate than Thor's CPU (≈ 147 vs 200 img/s per core); cause not identified
   (CPU or network storage).
+- 2026-12-09: maintainer revised the decision: the stage-1 LR check (Tiny d4, B and D × {5e-5, 1e-4, 2.5e-4},
+  5 epochs) runs first; the full Tiny d4 runs follow with the chosen LR.
