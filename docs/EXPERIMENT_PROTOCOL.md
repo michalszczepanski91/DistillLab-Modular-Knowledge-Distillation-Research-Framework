@@ -190,3 +190,7 @@ GPUS=device=0 CPUSET=0-11 scripts/run_campaign.sh configs/experiments/imagenet1k
 runs (`configs/experiments/imagenet1k_finetune/tiny/d4_{B,D}.yaml`, 30 epochs, seed 0) with the LR chosen in stage 1.
 Those configs hold the default 1e-4; if stage 1 picks another LR they are regenerated before launch.
 Measured throughput (RESEARCH_LOG 2026-12-09): ≈ 12 min per epoch with 12 cores, so stage 1 is ≈ 6 h on one GPU.
+
+**Stage 1 result (2026-12-10, RESULTS.md §R11): LR 2.5e-4** (mean hold-out top-1 over B and D: 45.06 / 48.79 / 51.22 for
+5e-5 / 1e-4 / 2.5e-4). `tiny/d4_{B,D}.yaml` regenerated with it. It is the edge of the grid (caveat in R11).
+

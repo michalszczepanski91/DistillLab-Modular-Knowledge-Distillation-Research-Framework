@@ -246,3 +246,6 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   (CPU or network storage).
 - 2026-12-09: maintainer revised the decision: the stage-1 LR check (Tiny d4, B and D × {5e-5, 1e-4, 2.5e-4},
   5 epochs) runs first; the full Tiny d4 runs follow with the chosen LR.
+- 2026-12-10: campaign 4 stage 1 finished on the A100 (6/6 completed, ≈ 58 min each; 3 runs interrupted by hand at
+  start-up are kept, unused). Chosen LR 2.5e-4 by the pre-registered rule (RESULTS.md §R11; values read on the
+  server, run directories not yet copied here). `imagenet1k_finetune/tiny/d4_{B,D}.yaml` regenerated with LR 2.5e-4.

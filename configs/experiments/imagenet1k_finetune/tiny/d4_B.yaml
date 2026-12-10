@@ -8,7 +8,9 @@ experiment:
   - imagenet1k_finetune
   - depth4
   - condB
-  description: 'imagenet1k_finetune, condition B: init=uniform_teacher_blocks, objectives=supervised'
+  - lr0.00025
+  description: 'imagenet1k_finetune, condition B: init=uniform_teacher_blocks, objectives=supervised,
+    lr=0.00025'
 student:
   depth: 4
   initialization:
@@ -17,3 +19,6 @@ distillation:
   objectives:
   - type: cross_entropy
     weight: 1.0
+training:
+  optimizer:
+    learning_rate: 0.00025

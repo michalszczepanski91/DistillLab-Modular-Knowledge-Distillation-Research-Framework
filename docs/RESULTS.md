@@ -293,3 +293,36 @@ validates data, label order and the transfer. Removing blocks without any traini
 (d6: 14 % Tiny, 28 % Small; d4: near chance), so the Imagenette B/D quality comes from the fine-tuning, and
 ImageNet-1k numbers for pruned students require fine-tuning on ImageNet (planned on an A100). The narrower Tiny
 loses more from pruning alone than Small at every depth.
+
+## R11. ImageNet-1k fine-tuning, stage 1: learning-rate check, DeiT-Tiny width, depth 4 (measured, A100, 2026-12-09/10; preliminary)
+
+Recipe `configs/experiments/imagenet1k_finetune/lr_check/` (EXPERIMENT_PROTOCOL.md §10): students with 4 DeiT-Tiny
+blocks (0, 4, 7, 11) plus embeddings, norm and 1000-class head (2.16 M parameters), **5 epochs**, batch 256, bf16,
+AdamW wd 0.05, cosine with 2 warm-up epochs, DeiT augmentation, seed 0, one A100 GPU and 12 CPU cores per run
+(≈ 58 min per run). Data: ILSVRC-2012 train minus a 1 % hold-out (1,268,347 images), hold-out 12,820 (`val`),
+official validation 50,000 (`test`). Starting point (R10): 0.54 % test top-1 before any training; teacher 72.19 %.
+
+Top-1 (%), best epoch by `val`:
+
+| LR | B (labels) val | B test | D (labels + teacher) val | D test | mean val (B, D) |
+|---|---|---|---|---|---|
+| 5e-5 | 45.46 | 41.67 | 44.66 | 41.08 | 45.06 |
+| 1e-4 | 49.51 | 45.58 | 48.06 | 44.38 | 48.79 |
+| **2.5e-4** | **51.79** | **48.68** | **50.64** | **47.08** | **51.22** |
+
+Source: run directories on the A100 server (values read from their `final_metrics.json` by the maintainer;
+not yet copied to this machine): `experiments/imagenet1k_lrcheck_tiny_d4_{B_teacherinit_supervised,D_teacherinit_logit_kd}_lr{5e-05,0.0001,0.00025}/`
+runs `20261209-183923_s0_286402` (B 1e-4), `20261209-193755_s0_c3ce56` (B 2.5e-4), `20261209-203559_s0_eaf465` (B 5e-5),
+`20261209-213249_s0_4cf3a5` (D 1e-4), `20261209-223001_s0_baf972` (D 2.5e-4), `20261209-232731_s0_de3500` (D 5e-5).
+Three runs interrupted by hand at start-up (`…183317…`, `…183344…`, `…183525…`) are kept and not used.
+
+Findings (single seed, 5 epochs; preliminary):
+1. **Chosen LR: 2.5e-4** by the pre-registered rule (best mean hold-out top-1 over B and D, +2.4 pp over 1e-4).
+   It is the largest LR of the grid, so a larger one was not tested. It equals the DeiT rule 5e-4 × batch/512 for
+   batch 256.
+2. Five epochs take the 4-block student from 0.54 % to 48.7 % test top-1 (B, 2.5e-4); the teacher has 72.2 %.
+3. After 5 epochs B is ahead of D at every LR (val +0.8 to +1.5 pp). Whether KD catches up over 30 epochs is
+   what the full runs will show.
+4. Hold-out (`val`) accuracy is 3–4 pp above `test` in every run: the hold-out comes from the training
+   distribution, so only `test` is comparable with published numbers.
+

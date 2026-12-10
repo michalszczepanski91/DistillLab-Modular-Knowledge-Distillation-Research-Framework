@@ -8,7 +8,9 @@ experiment:
   - imagenet1k_finetune
   - depth4
   - condD
-  description: 'imagenet1k_finetune, condition D: init=uniform_teacher_blocks, objectives=logit_kd'
+  - lr0.00025
+  description: 'imagenet1k_finetune, condition D: init=uniform_teacher_blocks, objectives=logit_kd,
+    lr=0.00025'
 student:
   depth: 4
   initialization:
@@ -21,3 +23,6 @@ distillation:
     weight: 0.5
     params:
       temperature: 4.0
+training:
+  optimizer:
+    learning_rate: 0.00025
