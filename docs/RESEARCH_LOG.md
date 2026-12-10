@@ -249,3 +249,6 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
 - 2026-12-10: campaign 4 stage 1 finished on the A100 (6/6 completed, ≈ 58 min each; 3 runs interrupted by hand at
   start-up are kept, unused). Chosen LR 2.5e-4 by the pre-registered rule (RESULTS.md §R11; values read on the
   server, run directories not yet copied here). `imagenet1k_finetune/tiny/d4_{B,D}.yaml` regenerated with LR 2.5e-4.
+- 2026-12-10: A100 run directories imported (archive without checkpoints, unpacked separately, no name collisions,
+  copied with no-clobber): 9 stage-1 runs, the throughput check and 2 campaign logs. Metrics match the values in
+  RESULTS.md §R11; R11 now cites the local copies and adds hardware, top-5, agreement and per-epoch curves.

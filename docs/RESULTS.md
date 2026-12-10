@@ -298,8 +298,9 @@ loses more from pruning alone than Small at every depth.
 
 Recipe `configs/experiments/imagenet1k_finetune/lr_check/` (EXPERIMENT_PROTOCOL.md §10): students with 4 DeiT-Tiny
 blocks (0, 4, 7, 11) plus embeddings, norm and 1000-class head (2.16 M parameters), **5 epochs**, batch 256, bf16,
-AdamW wd 0.05, cosine with 2 warm-up epochs, DeiT augmentation, seed 0, one A100 GPU and 12 CPU cores per run
-(≈ 58 min per run). Data: ILSVRC-2012 train minus a 1 % hold-out (1,268,347 images), hold-out 12,820 (`val`),
+AdamW wd 0.05, cosine with 2 warm-up epochs, DeiT augmentation, seed 0, one NVIDIA A100-PCIE-40GB (driver
+580.196.07, image cu130) and 12 CPU cores per run (≈ 11 min per epoch, ≈ 58 min per run). All six runs share
+`source_sha256 7b69cfb9ce…` and the clean commit `1a3a567`. Data: ILSVRC-2012 train minus a 1 % hold-out (1,268,347 images), hold-out 12,820 (`val`),
 official validation 50,000 (`test`). Starting point (R10): 0.54 % test top-1 before any training; teacher 72.19 %.
 
 Top-1 (%), best epoch by `val`:
@@ -310,8 +311,22 @@ Top-1 (%), best epoch by `val`:
 | 1e-4 | 49.51 | 45.58 | 48.06 | 44.38 | 48.79 |
 | **2.5e-4** | **51.79** | **48.68** | **50.64** | **47.08** | **51.22** |
 
-Source: run directories on the A100 server (values read from their `final_metrics.json` by the maintainer;
-not yet copied to this machine): `experiments/imagenet1k_lrcheck_tiny_d4_{B_teacherinit_supervised,D_teacherinit_logit_kd}_lr{5e-05,0.0001,0.00025}/`
+Test top-5 / teacher agreement on test: B 67.53 / 47.17, 71.29 / 51.75, 73.83 / 55.37 and D 67.39 / 46.51,
+70.83 / 50.65, 73.13 / 53.94 (LR 5e-5, 1e-4, 2.5e-4). Validation top-1 per epoch (epochs 1–5):
+
+| run | ep 1 | ep 2 | ep 3 | ep 4 | ep 5 |
+|---|---|---|---|---|---|
+| B 5e-5 | 26.83 | 36.57 | 41.87 | 44.95 | 45.46 |
+| B 1e-4 | 31.32 | 40.17 | 45.09 | 48.50 | 49.51 |
+| B 2.5e-4 | 35.15 | 40.50 | 45.19 | 50.42 | 51.79 |
+| D 5e-5 | 26.86 | 36.17 | 40.90 | 44.07 | 44.66 |
+| D 1e-4 | 31.44 | 39.38 | 43.90 | 47.01 | 48.06 |
+| D 2.5e-4 | 35.30 | 40.11 | 44.10 | 48.56 | 50.64 |
+
+The best epoch is the last one in every run: accuracy was still rising when the 5-epoch schedule ended.
+
+Source: run directories copied from the A100 server (archive of 2026-12-10, without checkpoints; values checked
+against the copies; table `experiments/_aggregates/campaign4_stage1/`): `experiments/imagenet1k_lrcheck_tiny_d4_{B_teacherinit_supervised,D_teacherinit_logit_kd}_lr{5e-05,0.0001,0.00025}/`
 runs `20261209-183923_s0_286402` (B 1e-4), `20261209-193755_s0_c3ce56` (B 2.5e-4), `20261209-203559_s0_eaf465` (B 5e-5),
 `20261209-213249_s0_4cf3a5` (D 1e-4), `20261209-223001_s0_baf972` (D 2.5e-4), `20261209-232731_s0_de3500` (D 5e-5).
 Three runs interrupted by hand at start-up (`…183317…`, `…183344…`, `…183525…`) are kept and not used.
