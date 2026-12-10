@@ -252,3 +252,8 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
 - 2026-12-10: A100 run directories imported (archive without checkpoints, unpacked separately, no name collisions,
   copied with no-clobber): 9 stage-1 runs, the throughput check and 2 campaign logs. Metrics match the values in
   RESULTS.md §R11; R11 now cites the local copies and adds hardware, top-5, agreement and per-epoch curves.
+- 2026-12-10: bug fixed in `scripts/aggregate.py`: runs were grouped without the learning rate, so the stage-1
+  summary pooled the three LRs as if they were seeds (n = 3, ±3 pp). The LR is now part of the group key and a
+  table column (test `test_aggregate_never_pools_learning_rates`). Earlier campaigns used one LR per condition, so
+  their aggregates are unaffected (checked on campaign 2). `_aggregates/campaign4_stage1/` regenerated (it was
+  minutes old and wrong). RESULTS numbers were always per run and did not change.
