@@ -61,3 +61,21 @@ def test_aggregate_separates_hardware(tmp_path):
     by_hw = {s["hardware"]: s for s in summary}
     assert set(by_hw) == {"NVIDIA A100-SXM4-80GB", "NVIDIA Thor"}
     assert by_hw["NVIDIA Thor"]["n"] == 2 and by_hw["NVIDIA A100-SXM4-80GB"]["n"] == 1
+
+
+def test_aggregate_never_pools_learning_rates(tmp_path):
+    from distilllab.cli.aggregate import collect, summarize
+
+    for i, lr in enumerate([1e-4, 2.5e-4, 2.5e-4]):
+        d = tmp_path / "exp_lr" / f"run{i}"
+        d.mkdir(parents=True)
+        (d / "status.json").write_text(json.dumps({"status": "completed"}))
+        (d / "config.resolved.yaml").write_text(
+            f"experiment: {{seed: {i}}}\ndataset: {{name: d}}\nstudent: {{depth: 4, embed_dim: 192}}\n"
+            f"training: {{epochs: 5, precision: bf16, optimizer: {{learning_rate: {lr}}}}}\ndistillation: {{objectives: []}}\n")
+        (d / "final_metrics.json").write_text(json.dumps(
+            {"reported_checkpoint": "best", "evaluation": {"best": {"test": {"top1": 40.0 + i}}}}))
+    by_lr = {s["lr"]: s for s in summarize(collect(tmp_path, None))}
+    assert set(by_lr) == {1e-4, 2.5e-4}
+    assert by_lr[1e-4]["n"] == 1 and by_lr[2.5e-4]["n"] == 2
+    assert by_lr[2.5e-4]["test_top1_mean"] == 41.5

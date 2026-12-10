@@ -73,8 +73,9 @@ def collect(root: Path, name_filter: str | None) -> list[dict]:
     return rows
 
 
-# Runs on different hardware or precision are never averaged together (numerics and kernels differ).
-GROUP = ("dataset", "depth", "embed_dim", "init", "objectives", "epochs", "precision", "hardware")
+# Only seeds are averaged. Runs that differ in anything else, including the learning rate, hardware or precision,
+# are never averaged together.
+GROUP = ("dataset", "depth", "embed_dim", "init", "objectives", "lr", "epochs", "precision", "hardware")
 METRICS = ("val_top1", "test_top1", "test_top5", "test_loss", "test_teacher_agreement", "params_M", "gmacs")
 
 
@@ -96,6 +97,10 @@ def summarize(rows: list[dict]) -> list[dict]:
     return out
 
 
+def _lr(v):
+    return "-" if v is None else f"{v:g}"
+
+
 def _fmt(mean, std, nd=2):
     if mean is None:
         return "-"
@@ -112,10 +117,10 @@ def write_outputs(rows, summary, out: Path, plot: bool) -> None:
                 w.writerows(data)
     lines = [f"# Aggregate ({dt.datetime.now().isoformat(timespec='seconds')})", "",
              "Mean ± sample std over seeds (std omitted when n = 1). Reported checkpoint per run: see runs.csv.", "",
-             "| hardware | precision | dataset | depth | init | objectives | epochs | n | val top1 | test top1 | test top5 | teacher agr. | params (M) | GMACs |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| hardware | precision | dataset | depth | init | objectives | lr | epochs | n | val top1 | test top1 | test top5 | teacher agr. | params (M) | GMACs |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for s in summary:
-        lines.append(f"| {s['hardware']} | {s['precision']} | {s['dataset']} | {s['depth']} | {s['init']} | {s['objectives']} | {s['epochs']} | {s['n']} | "
+        lines.append(f"| {s['hardware']} | {s['precision']} | {s['dataset']} | {s['depth']} | {s['init']} | {s['objectives']} | {_lr(s['lr'])} | {s['epochs']} | {s['n']} | "
                      f"{_fmt(s['val_top1_mean'], s['val_top1_std'])} | {_fmt(s['test_top1_mean'], s['test_top1_std'])} | "
                      f"{_fmt(s['test_top5_mean'], s['test_top5_std'])} | "
                      f"{_fmt(s['test_teacher_agreement_mean'], s['test_teacher_agreement_std'])} | "
@@ -135,7 +140,8 @@ def write_outputs(rows, summary, out: Path, plot: bool) -> None:
         conds: dict[str, list] = {}
         for s in summary:
             hw = f" [{s['hardware']}]" if len({x["hardware"] for x in summary}) > 1 else ""
-            conds.setdefault(f"{s['init']} | {s['objectives']}{hw}", []).append(s)
+            lrs = f" lr {_lr(s['lr'])}" if len({x["lr"] for x in summary}) > 1 else ""
+            conds.setdefault(f"{s['init']} | {s['objectives']}{lrs}{hw}", []).append(s)
         for label, ss in conds.items():
             ss = sorted(ss, key=lambda s: s["depth"])
             ax.errorbar([s["depth"] for s in ss], [s["test_top1_mean"] for s in ss],
