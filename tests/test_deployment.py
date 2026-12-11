@@ -119,3 +119,40 @@ def test_teacher_label_is_readable():
     assert teacher_label("deit_small_patch16_224.fb_in1k") == "DeiT-Small"
     assert teacher_label("vit_base_patch16_224.augreg_in21k") == "vit_base_patch16_224.augreg_in21k"
     assert teacher_label(None) == "no teacher"
+
+
+def _bundle_meta(dataset: str, num_classes: int, objectives: list) -> dict:
+    return {"name": f"vit-ti-d4_teacherinit_x_{dataset}{num_classes}_s0", "file": "m.onnx",
+            "architecture": {"depth": 4, "parameters": 2_158_504, "gmacs": 0.437},
+            "training": {"initialization": "uniform_teacher_blocks", "objectives": objectives,
+                         "teacher": "deit_tiny_patch16_224.fb_in1k", "dataset": dataset},
+            "output": {"shape": ["batch", num_classes]},
+            "metrics_pytorch_measured": {"test": {"top1": 56.6}}, "verification": {"max_abs_diff": 1e-5}}
+
+
+def test_bundle_readme_follows_the_dataset(tmp_path):
+    from distilllab.cli.export_onnx import license_note, write_readme
+
+    ce = [{"type": "cross_entropy", "weight": 1.0}]
+    write_readme(tmp_path, [_bundle_meta("imagenet1k", 1000, ce)])
+    text = (tmp_path / "README.md").read_text()
+    assert "{{" not in text
+    assert "1000 ImageNet-1k classes" in text and "`imagenet1k1000`" in text and "[batch, 1000]" in text
+    assert "50,000-image ImageNet-1k validation set" in text and "Imagenette" not in text
+    assert "ImageNet-1k (ILSVRC-2012)" in license_note({"teacher": "deit_tiny_patch16_224.fb_in1k",
+                                                        "dataset": "imagenet1k"})
+    nette = tmp_path / "nette"
+    nette.mkdir()
+    write_readme(nette, [_bundle_meta("imagenette", 10, ce)])
+    assert "10 Imagenette classes" in (nette / "README.md").read_text()
+
+
+def test_bundle_refuses_mixed_datasets(tmp_path):
+    import pytest
+
+    from distilllab.cli.export_onnx import write_readme
+
+    ce = [{"type": "cross_entropy", "weight": 1.0}]
+    with pytest.raises(ValueError, match="one dataset"):
+        write_readme(tmp_path, [_bundle_meta("imagenet1k", 1000, ce), _bundle_meta("imagenette", 10, ce)])
+

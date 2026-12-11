@@ -36,7 +36,8 @@ def _runs(a) -> list[Path]:
     return out
 
 
-def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset: int, threads: int | None) -> dict:
+def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset: int, threads: int | None,
+               dataset_root: str | None = None) -> dict:
     import torch
 
     from distilllab.config import load_config
@@ -48,6 +49,8 @@ def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset
     from distilllab.training.checkpoint import load_checkpoint
 
     cfg = load_config(run / "config.resolved.yaml")
+    if dataset_root:  # the data may live elsewhere on this machine than on the one that trained
+        cfg.dataset.root = dataset_root
     ckpt_path = run / "checkpoints" / f"{checkpoint}.pt"
     ckpt = load_checkpoint(ckpt_path)
     model = build_student(cfg.student)
@@ -104,8 +107,7 @@ def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset
         "architecture": arch, "training": training,
         "source_run": f"{run.parent.name}/{run.name}", "source_checkpoint": checkpoint,
         "source_sha256": prov.get("source_sha256") or "",
-        "license_note": f"Student trained by DistillLab from {teacher_label(training['teacher'])} (Apache-2.0) on "
-                        "Imagenette (ImageNet subset; non-commercial research terms).",
+        "license_note": license_note(training),
     })
 
     # Verification inputs: real, preprocessed test images when the dataset is available, else random.
@@ -144,8 +146,7 @@ def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset
         "exported": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "software": {"torch": torch.__version__, "onnx": __import__("onnx").__version__,
                      "onnxruntime": __import__("onnxruntime").__version__},
-        "license_note": f"Student trained by DistillLab from {teacher_label(training['teacher'])} (Apache-2.0) on "
-                        "Imagenette (fast.ai). Check the dataset terms before any commercial use.",
+        "license_note": license_note(training),
     }
     if eval_test:
         if data is None or data.test is None:
@@ -159,6 +160,45 @@ def export_run(run: Path, out_dir: Path, checkpoint: str, eval_test: bool, opset
 
 _TEACHER_LABELS = {"deit_tiny_patch16_224": "DeiT-Tiny", "deit_small_patch16_224": "DeiT-Small",
                    "deit_base_patch16_224": "DeiT-Base"}
+
+
+# Dataset-specific wording for the bundle README and the license note in each model's metadata.
+_DATASETS = {
+    "imagenette": {
+        "label": "Imagenette (fast.ai)",
+        "intro": "These are image classifiers for the **10 Imagenette classes**: tench, English springer, cassette "
+                 "player, chain saw, church, French horn, garbage truck, gas pump, golf ball, parachute. They do not "
+                 "recognize other objects: any image gets one of these 10 labels.",
+        "test_set": "the 3,925-image Imagenette validation set (used as the test set). A single training run varies "
+                    "by about ±0.1–0.7 % between seeds, so differences smaller than that are not meaningful.",
+        "data_license": "The training data is Imagenette (fast.ai), a subset of ImageNet. ImageNet's terms restrict "
+                        "it to non-commercial research use, so treat these models the same way unless you check otherwise.",
+    },
+    "imagenet1k": {
+        "label": "ImageNet-1k (ILSVRC-2012)",
+        "intro": "These are image classifiers for the **1000 ImageNet-1k classes** (ILSVRC-2012). The class names "
+                 "and their order are in each model's metadata (`class_names`).",
+        "test_set": "the 50,000-image ImageNet-1k validation set (used as the test set; it was never used for "
+                    "training or model selection).",
+        "data_license": "The training data is ImageNet-1k (ILSVRC-2012). ImageNet's terms of access restrict it to "
+                        "non-commercial research and educational use, so treat these models the same way unless you "
+                        "check otherwise.",
+    },
+}
+
+
+def dataset_text(name: str) -> dict:
+    """README wording for a dataset; a dataset without its own wording gets a neutral one."""
+    return _DATASETS.get(name, {
+        "label": name, "intro": f"These are image classifiers trained on `{name}`.",
+        "test_set": f"the test split of `{name}`.",
+        "data_license": f"Check the terms of the `{name}` dataset before using these models.",
+    })
+
+
+def license_note(training: dict) -> str:
+    return (f"Student trained by DistillLab from {teacher_label(training['teacher'])} (Apache-2.0) on "
+            f"{dataset_text(training['dataset'])['label']}. Check the dataset terms before any commercial use.")
 
 
 def teacher_label(teacher: str | None) -> str:
@@ -182,8 +222,19 @@ def write_readme(out_dir: Path, metas: list[dict], note: str = "") -> None:
     example = next((m for m in metas if m["training"]["initialization"] != "random"), metas[0])["name"]
     teachers = sorted({teacher_label(m["training"].get("teacher")) for m in metas
                        if m["training"].get("teacher")}) or ["a teacher"]
+    datasets = {(m["training"]["dataset"], m["output"]["shape"][1]) for m in metas}
+    if len(datasets) != 1:
+        raise ValueError(f"one bundle must hold models of one dataset and class count, got {sorted(datasets)}")
+    (dataset, num_classes), = datasets
+    ds = dataset_text(dataset)
     tpl = (BUNDLE_FILES / "README.template.md").read_text()
     (out_dir / "README.md").write_text(tpl.replace("{{MODEL_TABLE}}", "\n".join(rows))
+                                       .replace("{{DATASET_INTRO}}", ds["intro"])
+                                       .replace("{{DATASET_TAG}}", f"{dataset}{num_classes}")
+                                       .replace("{{DATASET_LABEL}}", ds["label"])
+                                       .replace("{{NUM_CLASSES}}", str(num_classes))
+                                       .replace("{{TEST_SET}}", ds["test_set"])
+                                       .replace("{{DATA_LICENSE}}", ds["data_license"])
                                        .replace("{{TEACHER}}", " / ".join(teachers))
                                        .replace("{{EXAMPLE}}", example)
                                        .replace("{{NOTE}}", note.strip() + "\n" if note.strip() else "")
@@ -203,6 +254,8 @@ def main(argv=None) -> int:
     ap.add_argument("--threads", type=int, default=None, help="onnxruntime intra-op threads")
     ap.add_argument("--note", default="", help="text for the bundle README (how the models were chosen, where results are)")
     ap.add_argument("--archive", action="store_true", help="also write <bundle>.tar.gz for sharing")
+    ap.add_argument("--dataset-root", help="dataset location on this machine, if it differs from the run's config "
+                                           "(e.g. /data/imagenet for runs trained with dataset.root=/data)")
     a = ap.parse_args(argv)
 
     runs = _runs(a)
@@ -217,7 +270,7 @@ def main(argv=None) -> int:
     metas = []
     for run in runs:
         print(f"exporting {run} ...", flush=True)
-        m = export_run(run, out, a.checkpoint, a.eval_test, a.opset, a.threads)
+        m = export_run(run, out, a.checkpoint, a.eval_test, a.opset, a.threads, a.dataset_root)
         v = m["verification"]
         print(f"  max_abs_diff={v['max_abs_diff']:.2e} argmax_equal={v['argmax_equal']} "
               f"onnx_test_top1={((m.get('metrics_onnx_measured') or {}).get('test') or {}).get('top1')}", flush=True)

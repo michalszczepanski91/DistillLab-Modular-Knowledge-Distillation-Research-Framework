@@ -341,3 +341,47 @@ Findings (single seed, 5 epochs; preliminary):
 4. Hold-out (`val`) accuracy is 3–4 pp above `test` in every run: the hold-out comes from the training
    distribution, so only `test` is comparable with published numbers.
 
+## R12. ImageNet-1k fine-tuning, stage 2: DeiT-Tiny width, depth 4, B and D, 30 epochs (measured, A100, 2026-12-10/11; n = 1)
+
+Configs `configs/experiments/imagenet1k_finetune/tiny/d4_{B,D}.yaml`: the R11 recipe with 30 epochs and the LR chosen in
+R11 (2.5e-4, the same for B and D), seed 0. One NVIDIA A100-PCIE-40GB, 12 CPU cores, ≈ 11 min per epoch, 5 h 37 min (B)
+and 5 h 40 min (D). Both runs: commit `6c501d2` (training code identical to R11's `1a3a567`; the only difference is
+`aggregate.py`), `source_sha256 931a315977…`; the working tree held one untracked archive and no code change
+(empty `git_diff.patch`). Runs `imagenet1k_tiny_d4_B_teacherinit_supervised/20261210-134457_s0_1bdd37` and
+`imagenet1k_tiny_d4_D_teacherinit_logit_kd/20261210-192151_s0_ed9606`, copied from the server (best checkpoints
+included, last checkpoints left there); table `experiments/_aggregates/campaign4_tiny_d4/`.
+
+| model | best epoch | test top-1 | test top-5 | agreement with teacher (test) | hold-out top-1 |
+|---|---|---|---|---|---|
+| DeiT-Tiny teacher (12 blocks, 5.72 M) | | 72.20 | | | 78.52¹ |
+| pruned to 4 blocks, no fine-tuning (R10) | | 0.54 | 2.06 | 0.59 | |
+| **B**: 4 blocks, labels only (2.16 M) | 29 | **56.60** | **79.97** | 64.38 | 59.95 |
+| **D**: 4 blocks, labels + teacher (KD, T = 4) | 30 | 54.32 | 78.97 | 62.75 | 57.84 |
+
+¹ The hold-out is part of ImageNet-1k train, which the teacher was trained on, so this number is inflated; only
+`test` (official validation, 50,000 images) compares students and teacher. The teacher's 72.20 % on the A100 (bf16)
+matches 72.19 % on Thor (R10).
+
+Derived: B − D = **+2.28 pp** test (+2.11 pp hold-out); B is 15.6 pp below the teacher, D 17.9 pp, with 38 % of the
+teacher's parameters (2.16 M vs 5.72 M). From 5 to 30 epochs (R11, same LR): B +7.92 pp,
+D +7.24 pp. Hold-out top-1 per epoch: B leads D from epoch 3 on (B 59.9, D 57.8 at the end), and both curves flatten
+over the last 3–4 epochs. Inference on the A100 (bf16, eager PyTorch, measured in the same runs): 1.84 ms per image
+at batch 1, ≈ 32,500 img/s at batch 64.
+
+Findings (one seed per model; preliminary):
+1. **On ImageNet-1k, logit KD did not help the 4-block Tiny student**: B (labels only) beats D by 2.28 pp. The sign
+   agrees with every R11 comparison (B ahead at all 3 LRs after 5 epochs). Seed-to-seed variation on ImageNet is
+   not measured yet; on Imagenette it was 0.1–0.4 pp for these students.
+2. **This reverses the Imagenette result** for the same student (R9: D − B = +1.76 pp, n = 3). On Imagenette B and D
+   ran at different LRs (7.5e-5 and 2.5e-4); here they share one. Hypothesis, untested: part of the Imagenette gain of
+   D was the LR difference (the confound noted in R6/R9). Other differences: 1000 classes instead of 10, 150× more
+   training images, a teacher that is right only 72 % of the time on test.
+3. Fine-tuning recovers most of what pruning destroyed: 0.54 % → 56.6 %, but the 4-block student stays far below
+   the 12-block teacher (−15.6 pp). Longer training or a different KD weight/temperature are untested.
+
+ONNX (measured, 2026-12-11, Thor CPU, onnxruntime): bundle `exports/onnx/compressed_vit_tiny_d4_imagenet1k/`
+(+ .tar.gz, 16 MB), `vit-ti-d4_teacherinit_{ce,kd-t4}_imagenet1k1000_s0.onnx`, fp32, 9.0 MB each. PyTorch vs ORT max
+abs logit difference 2.2e-5 (B) and 1.9e-5 (D) on test images, argmax equal. ONNX test top-1 on all 50,000 images:
+B 56.58 % (PyTorch bf16 on the A100: 56.60), D 54.38 % (54.32); top-5 79.98 / 78.97. The small differences come from
+fp32 on the CPU versus bf16 on the GPU (≤ 30 images).
+

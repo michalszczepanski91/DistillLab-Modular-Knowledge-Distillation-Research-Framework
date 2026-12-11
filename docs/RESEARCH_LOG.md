@@ -257,3 +257,10 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   table column (test `test_aggregate_never_pools_learning_rates`). Earlier campaigns used one LR per condition, so
   their aggregates are unaffected (checked on campaign 2). `_aggregates/campaign4_stage1/` regenerated (it was
   minutes old and wrong). RESULTS numbers were always per run and did not change.
+- 2026-12-11: campaign 4 Tiny d4 B and D finished on the A100 (5 h 37 min and 5 h 40 min) and were imported
+  (archive with best checkpoints, unpacked separately, no collisions). RESULTS.md §R12: B 56.60 %, D 54.32 % test
+  top-1 (teacher 72.20 % on the A100, 72.19 % on Thor). The server's tree was "dirty" only through an untracked
+  archive; the code equals commit 6c501d2. ONNX export made dataset-aware: `--dataset-root` (runs trained with
+  `dataset.root=/data` keep that path in their config), README and license text per dataset (Imagenette or
+  ImageNet-1k), and a bundle now refuses to mix datasets (2 new tests, 110 pass).
+

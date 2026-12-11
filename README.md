@@ -30,9 +30,11 @@ All measured on a Jetson AGX Thor. Details, sources and caveats are in [docs/RES
 - **Pruning without training is not enough.** On ImageNet-1k, the teachers score 72.2 % (Tiny) and 79.9 %
   (Small). Students cut to 6 blocks and not retrained drop to 14 % and 28 %. Fine-tuning on ImageNet is the next
   step ([docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) §10).
-- **Fine-tuning brings it back fast.** On an A100, a Tiny student with 4 blocks reaches 48.7 % on ImageNet-1k after
-  only 5 epochs of fine-tuning (from 0.5 %). This short test also chose the learning rate, 2.5e-4, for the full
-  30-epoch runs, which are next.
+- **Fine-tuning brings much of it back.** On an A100, a Tiny student with 4 blocks goes from 0.5 % to 56.6 % on
+  ImageNet-1k after 30 epochs of fine-tuning (teacher: 72.2 %), with 38 % of the teacher's parameters.
+- **On ImageNet, KD did not help that student.** Trained with labels only (B) it scores 2.3 points more than with
+  the teacher's predictions added (D), at the same learning rate. This is one run per method, and it is the
+  opposite of what we saw on Imagenette, where B and D had different learning rates.
 
 ## Getting started
 

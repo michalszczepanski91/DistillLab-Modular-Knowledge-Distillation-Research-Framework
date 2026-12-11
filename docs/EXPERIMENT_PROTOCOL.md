@@ -194,3 +194,8 @@ Measured throughput (RESEARCH_LOG 2026-12-09): ≈ 12 min per epoch with 12 core
 **Stage 1 result (2026-12-10, RESULTS.md §R11): LR 2.5e-4** (mean hold-out top-1 over B and D: 45.06 / 48.79 / 51.22 for
 5e-5 / 1e-4 / 2.5e-4). `tiny/d4_{B,D}.yaml` regenerated with it. It is the edge of the grid (caveat in R11).
 
+**Stage 2, first pair done (2026-12-11, RESULTS.md §R12):** Tiny d4 B 56.60 %, D 54.32 %. Configs for the remaining
+cells are generated but not run and not approved: `tiny/d{8,6}_{B,D}.yaml` and `small/d{8,6,4}_{B,D}.yaml`, all at
+LR 2.5e-4. **Assumption:** the LR chosen on Tiny d4 is reused for the other depths and for the Small width
+(not re-checked). Throughput of the Small width on the A100 has not been measured.
+

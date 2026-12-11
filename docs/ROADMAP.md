@@ -23,8 +23,9 @@ Exact resume. Run tracking and provenance. Evaluation, complexity and benchmarki
 - ✅ ImageNet-1k evaluation (validation split only, on Thor; RESULTS.md §R10): teachers DeiT-Tiny/Small, students pruned to 8/6/4 blocks
   without fine-tuning (`scripts/prepare_imagenet.py`, `configs/experiments/imagenet1k_eval/`).
 - ✅ Campaign 4, stage 1: LR check on the A100, Tiny d4, B and D × 3 LRs, 5 epochs (RESULTS.md §R11). Chosen LR 2.5e-4.
-- ⏳ Campaign 4, stage 2: Tiny d4 B and D, 30 epochs, LR 2.5e-4 (`configs/experiments/imagenet1k_finetune/tiny/`).
-  Then, if approved, the other widths and depths (EXPERIMENT_PROTOCOL.md §10).
+- ✅ Campaign 4, stage 2, first pair: Tiny d4 B and D, 30 epochs, LR 2.5e-4 (RESULTS.md §R12): B 56.60 %, D 54.32 %;
+  ONNX bundle `exports/onnx/compressed_vit_tiny_d4_imagenet1k/`.
+- ⬜ Campaign 4, next (to be decided): other depths and widths, more seeds for Tiny d4 (EXPERIMENT_PROTOCOL.md §10).
 
 ## M4 Intermediate representation distillation ⬜
 1. Hidden-state requests (adapter support done and tested), CLS and patch-token selection.
