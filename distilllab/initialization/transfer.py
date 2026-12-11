@@ -37,6 +37,7 @@ class TransferReport:
     class_indices: Optional[list[int]] = None
     entries: dict[str, dict[str, Any]] = field(default_factory=dict)
     unused_teacher_tensors: list[str] = field(default_factory=list)
+    source_model: Optional[dict[str, Any]] = None  # provenance of the model the weights came from
 
     def add(self, key: str, status: str, numel: int, **info: Any) -> None:
         self.entries[key] = {"status": status, "numel": numel, **info}

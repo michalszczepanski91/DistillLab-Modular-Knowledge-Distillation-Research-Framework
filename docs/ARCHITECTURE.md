@@ -45,6 +45,9 @@ We reuse timm's attention, MLP, patch embedding and fused SDPA kernels instead o
 `norm_eps` is explicit (1e-6, the timm and DeiT value) because a mismatch would break the equivalence silently.
 
 **Initialization is separate from distillation.** `student.initialization` controls only the initial weights.
+By default the teacher-based strategies copy from the distillation teacher; `student.initialization.source` names
+another model to copy from (e.g. start from DeiT-Tiny blocks and distil from DeiT-Base). That model is loaded only
+for the copy, and its provenance is stored in `init_report.json` (`source_model`).
 The objectives never see it. Groups of tensors can be switched off (`transfer_embeddings`,
 `transfer_final_norm`, `transfer_head`). Strategies that use the teacher record the block mapping, the source
 of every student tensor, and the teacher tensors left unused. When the teacher's logits are restricted

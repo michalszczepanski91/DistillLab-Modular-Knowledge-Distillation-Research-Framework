@@ -88,6 +88,10 @@ class InitializationConfig:
     # What to do with a teacher tensor whose shape is incompatible with the student:
     # "error" (default) or "random" (keep random init; recorded in the init report).
     on_incompatible: Literal["error", "random"] = "error"
+    # The model whose weights the teacher-based strategies copy. None (default): the distillation teacher.
+    # Set it to start from one model and distil from another, e.g. blocks of DeiT-Tiny with DeiT-Base as the
+    # teacher. It is loaded only for the copy and then released.
+    source: Optional[TeacherConfig] = None
 
 
 @dataclass
@@ -474,8 +478,11 @@ def validate_config(cfg: Config) -> None:
     init = cfg.student.initialization
     if needs_teacher and cfg.teacher is None:
         problems.append("a configured objective requires a teacher, but `teacher` is not set")
-    if init.strategy in TEACHER_INIT_STRATEGIES and cfg.teacher is None:
-        problems.append(f"student.initialization.strategy={init.strategy} requires a `teacher`")
+    if init.strategy in TEACHER_INIT_STRATEGIES and cfg.teacher is None and init.source is None:
+        problems.append(f"student.initialization.strategy={init.strategy} requires a `teacher` "
+                        "or `student.initialization.source`")
+    if init.source is not None and init.strategy not in TEACHER_INIT_STRATEGIES:
+        problems.append(f"student.initialization.source is set but strategy={init.strategy} copies no model weights")
     if init.strategy == "explicit" and init.block_mapping is None:
         problems.append("student.initialization.block_mapping is required for strategy=explicit")
     if init.strategy != "explicit" and init.block_mapping is not None:

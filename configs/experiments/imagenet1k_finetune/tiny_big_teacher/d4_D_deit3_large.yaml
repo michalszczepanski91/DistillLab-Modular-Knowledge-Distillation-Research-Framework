@@ -1,0 +1,10 @@
+# Tiny d4 student, KD from DeiT-III Large (84.77 % ImageNet top-1, 304 M parameters; measured on Thor 2026-12-11).
+# The ImageNet-1k-only weights (fb_in1k), not the ImageNet-21k ones, so the teacher saw no extra data.
+_base_:
+  - _recipe.yaml
+experiment:
+  name: imagenet1k_tiny_d4_D_kd_deit3_large
+  tags: [imagenet1k_finetune, depth4, condD, teacher_deit3_large]
+teacher:
+  architecture: deit3_large_patch16_224
+  pretrained_tag: fb_in1k

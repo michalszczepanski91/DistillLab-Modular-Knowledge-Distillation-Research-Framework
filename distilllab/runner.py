@@ -92,15 +92,19 @@ def build_components(cfg: Config) -> Components:
         check_device_support(device, cfg.evaluation.benchmark.precision)
     data = build_dataset(cfg.dataset, cfg.student.image_size)
 
+    def subset(tcfg) -> Optional[list[int]]:
+        if tcfg.class_subset != "dataset":
+            return None
+        if data.teacher_class_indices is None:
+            raise ConfigError(f"class_subset=dataset but dataset {cfg.dataset.name!r} "
+                              "defines no mapping to the teacher label space")
+        return list(data.teacher_class_indices)
+
     teacher_model, class_indices, teacher_info = None, None, None
     if cfg.teacher is not None:
         teacher_model = load_teacher(cfg.teacher)
         _check_teacher_preprocessing(cfg, teacher_model)
-        if cfg.teacher.class_subset == "dataset":
-            if data.teacher_class_indices is None:
-                raise ConfigError(f"teacher.class_subset=dataset but dataset {cfg.dataset.name!r} "
-                                  "defines no mapping to the teacher label space")
-            class_indices = list(data.teacher_class_indices)
+        class_indices = subset(cfg.teacher)
         teacher_info = {**teacher_provenance(cfg.teacher, teacher_model),
                         "architecture_description": describe_vit(teacher_model),
                         "class_subset_indices": class_indices}
@@ -108,7 +112,14 @@ def build_components(cfg: Config) -> Components:
     # Re-seed so the student's random init does not depend on teacher loading / dataset RNG use.
     torch.manual_seed(seed)
     student_model = build_student(cfg.student)
-    init_report = initialize_student(student_model, cfg.student.initialization, teacher_model, class_indices)
+    source_cfg = cfg.student.initialization.source
+    if source_cfg is None:  # copy from the distillation teacher
+        init_report = initialize_student(student_model, cfg.student.initialization, teacher_model, class_indices)
+    else:  # copy from a separate model, loaded only for this
+        source_model = load_teacher(source_cfg)
+        init_report = initialize_student(student_model, cfg.student.initialization, source_model, subset(source_cfg))
+        init_report.source_model = teacher_provenance(source_cfg, source_model)
+        del source_model
 
     student = TimmViTAdapter(student_model).to(device)
     teacher = FrozenTeacher(TimmViTAdapter(teacher_model, class_indices)).to(device) if teacher_model else None

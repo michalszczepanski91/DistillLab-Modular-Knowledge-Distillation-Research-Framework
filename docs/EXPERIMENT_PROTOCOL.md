@@ -199,3 +199,12 @@ cells are generated but not run and not approved: `tiny/d{8,6}_{B,D}.yaml` and `
 LR 2.5e-4. **Assumption:** the LR chosen on Tiny d4 is reused for the other depths and for the Small width
 (not re-checked). Throughput of the Small width on the A100 has not been measured.
 
+**Proposal (2026-12-11, maintainer's question, not approved): KD from a larger teacher.** In R12 KD from DeiT-Tiny made
+the 4-block student worse (D 54.32 % vs B 56.60 %). Question: does a stronger teacher help? Student, initialization
+(DeiT-Tiny blocks 0, 4, 7, 11 via `student.initialization.source`), recipe, LR and KD weights stay as in `tiny/d4_D`;
+only the KD teacher changes: DeiT-Base (81.96 %) and DeiT-III Large (84.77 %) (R13). Compared with B and D of R12
+(same seed 0). Caveats: KD hyper-parameters (α = 0.5, T = 4) were not tuned for these teachers; the literature reports
+that a much larger teacher does not always help a small student (the "capacity gap"). Cost (estimate, to be measured
+with a short throughput check first): the teacher's forward pass is 14× (Base) and 49× (Large) the DeiT-Tiny one, so
+the Base run may stay limited by data loading (≈ 6–7.5 h) while the Large run is likely limited by the GPU (≈ 10–12 h).
+

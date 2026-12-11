@@ -1,0 +1,9 @@
+# Tiny d4 student, KD from DeiT-Base (81.96 % ImageNet top-1, 86.6 M parameters; measured on Thor 2026-12-11).
+_base_:
+  - _recipe.yaml
+experiment:
+  name: imagenet1k_tiny_d4_D_kd_deit_base
+  tags: [imagenet1k_finetune, depth4, condD, teacher_deit_base]
+teacher:
+  architecture: deit_base_patch16_224
+  pretrained_tag: fb_in1k

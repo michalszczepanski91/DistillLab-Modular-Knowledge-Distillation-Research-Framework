@@ -263,4 +263,10 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   archive; the code equals commit 6c501d2. ONNX export made dataset-aware: `--dataset-root` (runs trained with
   `dataset.root=/data` keep that path in their config), README and license text per dataset (Imagenette or
   ImageNet-1k), and a bundle now refuses to mix datasets (2 new tests, 110 pass).
+- 2026-12-11: maintainer asked whether a larger teacher could help the Tiny d4 student. Added
+  `student.initialization.source` (copy weights from one model, distil from another; validated, recorded in
+  `init_report.json`, test `test_initialization_source_separates_init_from_the_kd_teacher`). Measured candidate
+  teachers on Thor (RESULTS.md §R13): DeiT-Base 81.96 %, DeiT-III Large 84.77 %. Configs
+  `imagenet1k_finetune/tiny_big_teacher/d4_D_{deit_base,deit3_large}.yaml` (dry-run only); proposal in
+  EXPERIMENT_PROTOCOL.md §10, not approved.
 

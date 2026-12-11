@@ -157,3 +157,40 @@ def test_adapter_hidden_states_match_manual_forward():
     assert out.cls_token(3).shape == (2, 384) and out.patch_tokens(3).shape == (2, 196, 384)
     only = ad(x, OutputRequest(logits=False, hidden_states=(1,)))
     assert only.logits is None and set(only.hidden_states) == {1}
+
+
+def test_initialization_source_separates_init_from_the_kd_teacher(tiny_cfg_factory):
+    """Student starts from blocks of one model (64 channels) and distils from a wider one (96 channels)."""
+    import copy
+
+    import pytest
+    import torch
+
+    from conftest import TINY_TEACHER
+    from distilllab.config import ConfigError
+    from distilllab.initialization.transfer import IncompatibleWeightsError
+    from distilllab.runner import build_components
+
+    wide = copy.deepcopy(TINY_TEACHER)
+    wide["model_kwargs"] = {**wide["model_kwargs"], "embed_dim": 96}
+    kd = {"objectives": [{"type": "cross_entropy", "weight": 0.5},
+                         {"type": "logit_kl", "weight": 0.5, "params": {"temperature": 4.0}}]}
+    init = {"strategy": "uniform_teacher_blocks"}
+
+    # Without a separate source the 96-channel teacher cannot initialize a 64-channel student.
+    with pytest.raises(IncompatibleWeightsError):
+        build_components(tiny_cfg_factory(teacher=wide, distillation=kd, student={"initialization": init}))
+
+    c = build_components(tiny_cfg_factory(teacher=wide, distillation=kd,
+                                          student={"initialization": {**init, "source": copy.deepcopy(TINY_TEACHER)}}))
+    rep = c.init_report.summary()
+    assert rep["by_status"] == {"transferred": {"tensors": rep["total_tensors"], "numel": rep["total_numel"]}}
+    assert c.init_report.source_model["architecture"] == "vit_tiny_patch16_224"
+    assert c.teacher.adapter.model.embed_dim == 96 and c.student.model.embed_dim == 64
+    x = torch.randn(4, 3, 32, 32)
+    loss, _ = c.criterion(c.student(x, c.criterion.student_request()), c.teacher(x, c.criterion.teacher_request()),
+                          torch.zeros(4, dtype=torch.long))
+    assert torch.isfinite(loss)
+
+    with pytest.raises(ConfigError, match="copies no model weights"):
+        tiny_cfg_factory(student={"initialization": {"strategy": "random", "source": copy.deepcopy(TINY_TEACHER)}})

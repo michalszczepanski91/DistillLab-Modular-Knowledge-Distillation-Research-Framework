@@ -385,3 +385,17 @@ abs logit difference 2.2e-5 (B) and 1.9e-5 (D) on test images, argmax equal. ONN
 B 56.58 % (PyTorch bf16 on the A100: 56.60), D 54.38 % (54.32); top-5 79.98 / 78.97. The small differences come from
 fp32 on the CPU versus bf16 on the GPU (≤ 30 images).
 
+## R13. Candidate larger teachers on ImageNet-1k validation (measured, Thor, bf16, 2026-12-11)
+
+Source: `experiments/_reference/imagenet1k_teachers_20261211/{deit_base,deit3_large}.json` (`scripts/evaluate.py
+--model teacher --split test --complexity`, same 50,000 images as R10). Both are ImageNet-1k-only weights (`fb_in1k`).
+
+| teacher | test top-1 | test top-5 | parameters | GMACs per image |
+|---|---|---|---|---|
+| DeiT-Tiny `deit_tiny_patch16_224.fb_in1k` (R10) | 72.19 | 91.10 | 5.7 M | 1.26 |
+| DeiT-Base `deit_base_patch16_224.fb_in1k` | 81.96 | 95.75 | 86.6 M | 17.6 |
+| DeiT-III Large `deit3_large_patch16_224.fb_in1k` | 84.77 | 97.04 | 304.4 M | 61.6 |
+
+Purpose: choosing a stronger KD teacher for the 4-block Tiny student (R12), which still starts from DeiT-Tiny blocks
+(`student.initialization.source`). Configs `configs/experiments/imagenet1k_finetune/tiny_big_teacher/` (not run).
+

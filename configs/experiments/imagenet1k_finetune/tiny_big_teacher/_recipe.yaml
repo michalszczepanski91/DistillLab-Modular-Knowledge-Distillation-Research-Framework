@@ -1,0 +1,22 @@
+# Campaign 4 variant: the 4-block DeiT-Tiny student, distilled from a LARGER teacher.
+# Same recipe as ../tiny/d4_D.yaml (30 epochs, LR 2.5e-4, KD 0.5 CE + 0.5 T^2 KL, T = 4). Only the KD teacher changes:
+# the student still starts from DeiT-Tiny blocks 0, 4, 7, 11 (student.initialization.source), so the comparison
+# with tiny/d4_B (56.60 %) and tiny/d4_D (54.32 %, DeiT-Tiny teacher) isolates the effect of the teacher.
+_base_:
+  - ../_recipe_tiny.yaml
+student:
+  depth: 4
+  initialization:
+    strategy: uniform_teacher_blocks
+    source:                              # weights to start from: DeiT-Tiny, as in B and D
+      provider: timm
+      architecture: deit_tiny_patch16_224
+      pretrained_tag: fb_in1k
+      pretrained: true
+distillation:
+  objectives:
+    - {type: cross_entropy, weight: 0.5}
+    - {type: logit_kl, weight: 0.5, params: {temperature: 4.0}}
+training:
+  optimizer:
+    learning_rate: 2.5e-4
