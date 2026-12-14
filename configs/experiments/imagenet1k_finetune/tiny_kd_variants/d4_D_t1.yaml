@@ -1,0 +1,12 @@
+# Tiny d4 student, KD from its own teacher DeiT-Tiny at temperature 1 instead of 4 (RESULTS.md §R14, next step).
+# Identical to ../tiny/d4_D.yaml except the temperature. With T = 1 the teacher's distribution is not softened and the
+# KD term is not scaled by T^2 = 16, so it weighs much less against the labels.
+_base_:
+  - ../tiny/d4_D.yaml
+experiment:
+  name: imagenet1k_tiny_d4_D_kd_t1
+  tags: [imagenet1k_finetune, depth4, condD, kd_t1]
+distillation:
+  objectives:
+    - {type: cross_entropy, weight: 0.5}
+    - {type: logit_kl, weight: 0.5, params: {temperature: 1.0}}
