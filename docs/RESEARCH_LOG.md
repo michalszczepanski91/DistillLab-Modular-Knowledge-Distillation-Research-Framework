@@ -269,4 +269,9 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   teachers on Thor (RESULTS.md §R13): DeiT-Base 81.96 %, DeiT-III Large 84.77 %. Configs
   `imagenet1k_finetune/tiny_big_teacher/d4_D_{deit_base,deit3_large}.yaml` (dry-run only); proposal in
   EXPERIMENT_PROTOCOL.md §10, not approved.
+- 2026-12-14: imported the larger-teacher runs from the A100 (archive with best checkpoints, unpacked separately, no
+  collisions): Tiny d4 distilled from DeiT-Base, 52.61 % test top-1 (RESULTS.md §R14), plus the two throughput checks
+  (DeiT-Base ≈ 1,700 img/s, data-bound; DeiT-III Large 867 img/s, GPU-bound). The DeiT-III Large training run is not
+  in the archive and not in any campaign log: it was not started (to confirm with the maintainer). Config identical to
+  R12's D apart from the teacher (checked on the resolved configs and init reports).
 

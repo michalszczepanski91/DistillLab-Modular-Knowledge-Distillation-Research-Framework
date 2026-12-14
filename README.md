@@ -32,9 +32,10 @@ All measured on a Jetson AGX Thor. Details, sources and caveats are in [docs/RES
   step ([docs/EXPERIMENT_PROTOCOL.md](docs/EXPERIMENT_PROTOCOL.md) §10).
 - **Fine-tuning brings much of it back.** On an A100, a Tiny student with 4 blocks goes from 0.5 % to 56.6 % on
   ImageNet-1k after 30 epochs of fine-tuning (teacher: 72.2 %), with 38 % of the teacher's parameters.
-- **On ImageNet, KD did not help that student.** Trained with labels only (B) it scores 2.3 points more than with
-  the teacher's predictions added (D), at the same learning rate. This is one run per method, and it is the
-  opposite of what we saw on Imagenette, where B and D had different learning rates.
+- **On ImageNet, KD did not help that student, and a bigger teacher made it worse.** Trained with labels only (B)
+  it reaches 56.6 %. Adding the predictions of its own teacher, DeiT-Tiny (72 %), gives 54.3 %; of DeiT-Base (82 %),
+  52.6 %. Same starting weights, same learning rate, one run each. On Imagenette, where B and D had different
+  learning rates, KD had helped this student.
 
 ## Getting started
 

@@ -399,3 +399,31 @@ Source: `experiments/_reference/imagenet1k_teachers_20261211/{deit_base,deit3_la
 Purpose: choosing a stronger KD teacher for the 4-block Tiny student (R12), which still starts from DeiT-Tiny blocks
 (`student.initialization.source`). Configs `configs/experiments/imagenet1k_finetune/tiny_big_teacher/` (not run).
 
+## R14. Tiny d4 distilled from a larger teacher: DeiT-Base (measured, A100, 2026-12-11; n = 1)
+
+Config `configs/experiments/imagenet1k_finetune/tiny_big_teacher/d4_D_deit_base.yaml`: identical to `tiny/d4_D`
+(R12) except the KD teacher, DeiT-Base (R13). The student starts from the same DeiT-Tiny blocks 0, 4, 7, 11
+(`student.initialization.source`; the 56 transferred tensors and their sources are identical to R12's D, checked in
+`init_report.json`), seed 0, LR 2.5e-4, 30 epochs, KD 0.5 CE + 0.5 T²·KL with T = 4. One NVIDIA A100-PCIE-40GB, 12
+cores, 11.1 min per epoch (data loading still the limit), 5 h 39 min. Commit `370ccd8` (adds `initialization.source`;
+no other change to the training path since R12), working tree with two untracked archives only (empty
+`git_diff.patch`). Run `imagenet1k_tiny_d4_D_kd_deit_base/20261211-152458_s0_aaf205`; table
+`experiments/_aggregates/campaign4_tiny_d4_teachers/`.
+
+| student (4 blocks, 2.16 M, starts from DeiT-Tiny blocks) | KD teacher (its test top-1) | best epoch | test top-1 | test top-5 | agreement with its teacher |
+|---|---|---|---|---|---|
+| B (R12) | none, labels only | 29 | **56.60** | **79.97** | 64.38 (with DeiT-Tiny) |
+| D (R12) | DeiT-Tiny (72.20) | 30 | 54.32 | 78.97 | 62.75 |
+| D-Base | DeiT-Base (81.97 on the A100; 81.96 on Thor) | 29 | 52.61 | 77.86 | 55.56 |
+
+Hold-out top-1 at the end: B 59.9, D 57.8, D-Base 55.7; D-Base is below D at every epoch from epoch 1 (34.1 vs 35.3).
+
+Findings (one seed per cell; preliminary):
+1. **A stronger teacher made the student worse, not better**: D-Base is 1.71 pp below D and 3.99 pp below B. The
+   order B > D > D-Base holds at every epoch after the first few.
+2. With this recipe (30 epochs, half of the loss on the teacher's softened outputs at T = 4), logit KD hurts the
+   4-block student on ImageNet-1k, and more so the further the teacher is from the student (DeiT-Base has 40× its
+   parameters). This matches the "capacity gap" reported in the KD literature (hypothesis for this case; not tested
+   here: smaller KD weight, T = 1 or 2, hard-label distillation, or much longer training).
+3. The DeiT-III Large run (proposed in §10) is not in the archive and was not found in the campaign logs: not run.
+
