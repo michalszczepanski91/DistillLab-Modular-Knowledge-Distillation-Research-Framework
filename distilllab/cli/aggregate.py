@@ -56,6 +56,8 @@ def collect(root: Path, name_filter: str | None) -> list[dict]:
             "seed": cfg.get("experiment", {}).get("seed"), "dataset": cfg.get("dataset", {}).get("name"),
             "depth": s.get("depth"), "embed_dim": s.get("embed_dim"),
             "init": (s.get("initialization") or {}).get("strategy"),
+            "init_source": ((s.get("initialization") or {}).get("source") or {}).get("architecture"),
+            "teacher": (cfg.get("teacher") or {}).get("architecture"),
             "objectives": objectives_label(cfg.get("distillation", {}).get("objectives", [])),
             "epochs": cfg.get("training", {}).get("epochs"),
             "precision": cfg.get("training", {}).get("precision"),
@@ -75,7 +77,8 @@ def collect(root: Path, name_filter: str | None) -> list[dict]:
 
 # Only seeds are averaged. Runs that differ in anything else, including the learning rate, hardware or precision,
 # are never averaged together.
-GROUP = ("dataset", "depth", "embed_dim", "init", "objectives", "lr", "epochs", "precision", "hardware")
+GROUP = ("dataset", "depth", "embed_dim", "init", "init_source", "teacher", "objectives", "lr", "epochs",
+         "precision", "hardware")
 METRICS = ("val_top1", "test_top1", "test_top5", "test_loss", "test_teacher_agreement", "params_M", "gmacs")
 
 
@@ -95,6 +98,10 @@ def summarize(rows: list[dict]) -> list[dict]:
             row[f"{m}_std"] = statistics.stdev(vals) if len(vals) > 1 else None
         out.append(row)
     return out
+
+
+def _init(s):
+    return s["init"] + (f" from {s['init_source']}" if s.get("init_source") else "")
 
 
 def _lr(v):
@@ -117,10 +124,10 @@ def write_outputs(rows, summary, out: Path, plot: bool) -> None:
                 w.writerows(data)
     lines = [f"# Aggregate ({dt.datetime.now().isoformat(timespec='seconds')})", "",
              "Mean ± sample std over seeds (std omitted when n = 1). Reported checkpoint per run: see runs.csv.", "",
-             "| hardware | precision | dataset | depth | init | objectives | lr | epochs | n | val top1 | test top1 | test top5 | teacher agr. | params (M) | GMACs |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+             "| hardware | precision | dataset | depth | init | teacher | objectives | lr | epochs | n | val top1 | test top1 | test top5 | teacher agr. | params (M) | GMACs |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for s in summary:
-        lines.append(f"| {s['hardware']} | {s['precision']} | {s['dataset']} | {s['depth']} | {s['init']} | {s['objectives']} | {_lr(s['lr'])} | {s['epochs']} | {s['n']} | "
+        lines.append(f"| {s['hardware']} | {s['precision']} | {s['dataset']} | {s['depth']} | {_init(s)} | {s['teacher'] or '-'} | {s['objectives']} | {_lr(s['lr'])} | {s['epochs']} | {s['n']} | "
                      f"{_fmt(s['val_top1_mean'], s['val_top1_std'])} | {_fmt(s['test_top1_mean'], s['test_top1_std'])} | "
                      f"{_fmt(s['test_top5_mean'], s['test_top5_std'])} | "
                      f"{_fmt(s['test_teacher_agreement_mean'], s['test_teacher_agreement_std'])} | "

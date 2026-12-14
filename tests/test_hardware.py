@@ -79,3 +79,21 @@ def test_aggregate_never_pools_learning_rates(tmp_path):
     assert set(by_lr) == {1e-4, 2.5e-4}
     assert by_lr[1e-4]["n"] == 1 and by_lr[2.5e-4]["n"] == 2
     assert by_lr[2.5e-4]["test_top1_mean"] == 41.5
+
+
+def test_aggregate_never_pools_different_teachers(tmp_path):
+    from distilllab.cli.aggregate import collect, summarize
+
+    for i, teacher in enumerate(["deit_tiny_patch16_224", "deit_base_patch16_224"]):
+        d = tmp_path / "exp_t" / f"run{i}"
+        d.mkdir(parents=True)
+        (d / "status.json").write_text(json.dumps({"status": "completed"}))
+        (d / "config.resolved.yaml").write_text(
+            f"experiment: {{seed: 0}}\ndataset: {{name: d}}\nteacher: {{architecture: {teacher}}}\n"
+            "student: {depth: 4, embed_dim: 192}\ntraining: {epochs: 30, precision: bf16}\ndistillation: {objectives: []}\n")
+        (d / "final_metrics.json").write_text(json.dumps(
+            {"reported_checkpoint": "best", "evaluation": {"best": {"test": {"top1": 50.0 + i}}}}))
+    summary = summarize(collect(tmp_path, None))
+    assert sorted(s["teacher"] for s in summary) == ["deit_base_patch16_224", "deit_tiny_patch16_224"]
+    assert all(s["n"] == 1 for s in summary)
+

@@ -274,4 +274,8 @@ Request from the maintainer: (1) a framework independent of hardware, with Docke
   (DeiT-Base ≈ 1,700 img/s, data-bound; DeiT-III Large 867 img/s, GPU-bound). The DeiT-III Large training run is not
   in the archive and not in any campaign log: it was not started (to confirm with the maintainer). Config identical to
   R12's D apart from the teacher (checked on the resolved configs and init reports).
+- 2026-12-14: `scripts/aggregate.py` pooled runs with different KD teachers (D and D-Base shown as n = 2). The teacher
+  and the initialization source are now part of the group key and shown in the table (test
+  `test_aggregate_never_pools_different_teachers`; older campaigns unchanged, checked on campaign 2).
+  `_aggregates/campaign4_tiny_d4_teachers/` regenerated (minutes old). RESULTS numbers are per run and unaffected.
 
